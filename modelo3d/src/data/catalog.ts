@@ -62,8 +62,10 @@ export const CATALOG = {
   'berco': t('Berço', 'Quarto', 1.3, 0.68, 1.0, '#f5f4f0'),
   'criado-mudo': t('Criado-mudo', 'Quarto', 0.4, 0.38, 0.5, '#f3f2ee', 'piso', { table: true }),
   'guarda-roupa': t('Guarda-roupa de correr', 'Quarto', 2.0, 0.6, 2.25, '#eceae5'),
+  'guarda-roupa-portas': t('Guarda-roupa de abrir', 'Quarto', 0.9, 0.5, 2.0, '#f3f2ee'),
   'comoda': t('Cômoda', 'Quarto', 0.8, 0.45, 0.85, '#f3f2ee', 'piso', { table: true }),
   'estante-baixa': t('Estante baixa', 'Quarto', 0.75, 0.32, 0.75, '#b3282d', 'piso', { table: true }),
+  'estante-parede': t('Estante de parede', 'Quarto', 0.9, 0.3, 0.4, '#f3f2ee', 'parede', { y: 1.4 }),
 
   'vaso-sanitario': t('Vaso sanitário', 'Banho', 0.37, 0.62, 0.78, '#f6f6f4'),
   'lavatorio': t('Lavatório', 'Banho', 0.5, 0.42, 0.85, '#f6f6f4'),

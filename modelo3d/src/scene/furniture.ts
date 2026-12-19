@@ -104,6 +104,7 @@ const B: Record<TypeId, Build> = {
   },
   estante: (k, { w, d, h }, c) => shelf(k, w, d, h, c, Math.max(2, Math.round(h / 0.36)), true),
   'estante-baixa': (k, { w, d, h }, c) => shelf(k, w, d, h, c, 2, true),
+  'estante-parede': (k, { w, d, h }, c) => shelf(k, w, d, h, c, Math.max(1, Math.round(h / 0.2)), true),
   tapete: (k, { w, d, h }, c) => { k.box(w, h, d, mat(c, 1)); k.box(w - 0.14, 0.002, d - 0.14, mat(shade(c, 1.12), 1), 0, h); },
   luminaria: (k, { w, h }, c) => { k.cyl(w * 0.42, 0.02, mat(c)); k.cyl(0.012, h - 0.25, mat(c), 0, 0.02); k.cyl(w / 2, 0.26, mat('#f5e9cf', 0.9, 0, '#ffdf9e'), 0, h - 0.26, 0, w * 0.34); },
   planta: (k, { w, h }, c) => {
@@ -187,6 +188,15 @@ const B: Record<TypeId, Build> = {
       else { k.box(cw + 0.02, h - 0.08, 0.02, mat(c, 0.4), x, 0.04, z); for (const f of [0.36, 0.7]) k.box(cw + 0.02, 0.012, 0.004, mat('#9b9892', 0.4, 0.4), x, h * f, z + 0.011); }
     }
     for (const y of [0, h - 0.04]) k.box(w, 0.04, 0.05, mat('#b9b6b0', 0.4, 0.4), 0, y, d / 2 - 0.025);
+  },
+  'guarda-roupa-portas': (k, { w, d, h }, c) => {
+    const n = Math.max(1, Math.round(w / 0.4)), cw = w / n, low = Math.min(0.39, h * 0.22), base = 0.06, z = d / 2 - 0.02, m = mat(c), knob = mat('#ffffff', 0.4);
+    k.box(w, h, d - 0.02, mat(shade(c, 0.94)), 0, 0, -0.01);
+    k.box(w - 0.006, low - base - 0.008, 0.018, m, 0, base, z + 0.009); k.ball(0.016, knob, 0, low - 0.07, z + 0.03);
+    for (let i = 0; i < n; i++) {
+      const x = -w / 2 + cw * (i + 0.5), side = n === 1 || i % 2 === 0 ? 1 : -1;
+      k.box(cw - 0.006, h - low - 0.004, 0.018, m, x, low, z + 0.009); k.ball(0.016, knob, x + side * (cw / 2 - 0.03), low + (h - low) * 0.42, z + 0.03);
+    }
   },
   comoda: (k, { w, d, h }, c) => { k.box(w, h, d - 0.02, mat(c), 0, 0, -0.01); k.fronts(w, h - 0.05, d / 2 - 0.02, w > 1 ? 2 : 1, 4, mat(c), 0.02, 0, 'barra'); },
 
