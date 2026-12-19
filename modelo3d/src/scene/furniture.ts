@@ -178,6 +178,24 @@ const B: Record<TypeId, Build> = {
     const n = k.add(new THREE.CylinderGeometry(0.028, 0.028, 0.03, 20), mat('#cfd2d3', 0.3, 0.6), 0, h - 0.08, d / 2 - 0.015); n.rotation.x = Math.PI / 2;
   },
   tanque: (k, { w, d, h }, c) => { const m = mat(c, 0.25); k.box(0.16, h - 0.3, 0.16, m, 0, 0, -d / 2 + 0.1); basin(k, w, d, 0.3, h, c); },
+  // Nicho aberto no lado -x e porta no restante.
+  'balcao-nicho': (k, { w, d, h }, c) => {
+    const m = mat(c), T = 0.018, nw = w * 0.4, dw = w - nw, bd = d - 0.04, x = -w / 2 + nw / 2, body = h - 0.14;
+    k.box(w, 0.04, d, mat('#17181b', 0.18), 0, h - 0.04); k.box(w, 0.1, d - 0.1, mat('#d9d7d1'), 0, 0, -0.05);
+    k.box(dw, body, bd, mat(WHITE), w / 2 - dw / 2, 0.1, -0.02); k.fronts(dw, h - 0.16, d / 2 - 0.04, 1, 1, m, 0.11, w / 2 - dw / 2, 'barra');
+    for (const s of [-1, 1]) k.box(T, body, bd, m, x + s * (nw / 2 - T / 2), 0.1, -0.02);
+    for (const y of [0.1, h - 0.04 - T]) k.box(nw, T, bd, m, x, y, -0.02);
+    k.box(nw, body, T, m, x, 0.1, -d / 2 + T / 2);
+  },
+  // Tampo recortado em volta da cuba; vão livre embaixo.
+  'bancada-tanque': (k, { w, d, h }, c) => {
+    const stone = mat('#17181b', 0.18), m = mat(c, 0.2), y = h - 0.04, bw = w * 0.66, bd = d - 0.14, deep = 0.26, T = 0.015;
+    for (const s of [-1, 1]) { k.box((w - bw) / 2, 0.04, d, stone, s * (w + bw) / 4, y); k.box(bw, 0.04, (d - bd) / 2, stone, 0, y, s * (d + bd) / 4); }
+    k.box(bw, T, bd, m, 0, y - deep);
+    for (const s of [-1, 1]) { k.box(T, deep, bd, m, s * (bw / 2 - T / 2), y - deep); k.box(bw, deep, T, m, 0, y - deep, s * (bd / 2 - T / 2)); }
+    k.cyl(0.022, 0.2, mat(WHITE), 0, y - deep - 0.2); k.cyl(0.025, 0.003, mat(INOX, 0.3, 0.6), 0, y - deep + T);
+    k.cyl(0.012, 0.16, mat(INOX, 0.25, 0.7), 0, h, -d / 2 + 0.035); k.box(0.02, 0.02, 0.15, mat(INOX, 0.25, 0.7), 0, h + 0.15, -d / 2 + 0.1);
+  },
   'armario-aereo': (k, { w, d, h }, c) => { k.box(w, h, d - 0.02, mat(shade(c, 0.95)), 0, 0, -0.01); k.fronts(w, h, d / 2 - 0.02, Math.max(1, Math.round(w / 0.42)), 1, mat(c), 0); },
   'nicho-microondas': (k, { w, d, h }, c) => {
     const m = mat(c), T = 0.018; k.box(w, T, d, m); k.box(w, T, d, m, 0, h - T); for (const x of [-w / 2 + T / 2, w / 2 - T / 2, w * 0.28]) k.box(T, h, d, m, x); k.box(w, h, 0.01, m, 0, 0, -d / 2 + 0.005);
