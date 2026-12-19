@@ -6,7 +6,10 @@ Interactive 3D model of a real 42 m² apartment, used to try out furniture and t
 
 ## Commands
 
+Run from `modelo3d/`; the git root is its parent folder.
+
 ```bash
+npm install                              # first time, or in a fresh clone/worktree
 npm run dev                              # dev server
 npm test                                 # all tests (Vitest, no browser needed)
 npx vitest run -t "TV apoia no rack"     # single test by name
@@ -44,6 +47,7 @@ Behaviour that is easy to break:
 - **Shadows are not updated automatically** (`shadowMap.autoUpdate = false`). Call `app.dirty()` after moving anything that casts one.
 - **Materials are shared and cached** in `materials.ts`. `disposeItem` frees geometries only; do not mutate or dispose a material obtained from `mat()`.
 - **Saved layouts override the data.** Once anything is saved, "Atual" is loaded from `localStorage` (key `apartamento-3d:layouts`), so edits to `currentLayout.ts` only show after Layout > Restaurar móveis originais. The dev server and the built file have separate storage.
+- **New `Item` fields are dropped on reload unless listed in `importLayout`.** `Store` passes saved layouts through `importLayout` (`src/editor/layoutFile.ts`), which validates and copies only known fields. Make new fields optional, or layouts saved before the change are rejected.
 
 ## Adding furniture
 
@@ -54,7 +58,7 @@ Type ids are stored in saved layouts and exported files, and import rejects unkn
 
 ## Measured and estimated values
 
-Wall and room dimensions come from the plan, and tests hold rooms to within 3 cm of it. These are estimates until the owner measures them: ceiling height (`CEILING`, 2.50 m), window heights and sills, outlet heights, façade azimuth, and every item with `estimated: true`. The README has the checklist.
+Furniture positions and finishes come from a video in `../Planta` that is git-ignored, so it exists only on the owner's machine. Wall and room dimensions come from the plan, and tests hold rooms to within 3 cm of it. These are estimates until the owner measures them: ceiling height (`CEILING`, 2.50 m), window heights and sills, outlet heights, façade azimuth, and every item with `estimated: true`. The README has the checklist.
 
 Changing `CEILING` moves ceiling fans too, and one test expects the 2.20 m blade height that results from 2.50 m; update it along with the constant.
 
