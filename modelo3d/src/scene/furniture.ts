@@ -155,6 +155,21 @@ const B: Record<TypeId, Build> = {
   'bancada-cooktop': (k, i) => { const { w, d, h } = i; counter(k, i); burners(k, w * 0.84, d * 0.78, h); oven(k, w * 0.82, h * 0.48, h * 0.32, d / 2 - 0.04); },
   balcao: (k, i) => { const { w, d, h } = i; counter(k, i); k.fronts(w, h - 0.16, d / 2 - 0.04, Math.max(1, Math.round(w / 0.42)), 1, mat(i.color), 0.11); },
   'bancada-apoio': (k, { w, d, h }, c) => { k.box(w, 0.03, d, mat(c, 0.55), 0, h - 0.03); k.box(w - 0.02, h - 0.03, d - 0.02, mat(WHITE), 0, 0, -0.005); k.fronts(w - 0.02, h - 0.1, d / 2 - 0.015, Math.max(1, Math.round(w / 0.45)), 1, mat(WHITE), 0.06); },
+  // Prateleiras na frente (+z), painel no meio e vão aberto atrás.
+  'bancada-vazada': (k, { w, d, h }, c) => {
+    const f = mat(WHITE, 0.45), top = mat(c, 0.55), T = 0.035, H = h - 0.03, split = -d * 0.03, deep = d / 2 - split, mid = H * 0.52;
+    k.box(w, 0.03, d, top, 0, H); k.legs(w, d, H, f, T);
+    for (const s of [-1, 1]) {
+      k.box(w, T, T, f, 0, H - T, s * (d / 2 - T / 2)); k.box(T, T, d, f, s * (w / 2 - T / 2), 0.02); k.box(T, T, d, f, s * (w / 2 - T / 2), H - T);
+      k.box(T, H, T, f, s * (w / 2 - T / 2), 0, split);
+    }
+    k.box(w - 2 * T, mid, 0.012, f, 0, 0.03, split);
+    for (const y of [0.04, mid - 0.06]) k.box(w - 2 * T, 0.02, deep - 0.01, top, 0, y, split + deep / 2);
+    // Chapa perfurada: ripas finas cruzadas, para deixar passar luz e vista.
+    const y0 = mid + 0.03, ph = H - T - y0, iw = w - 2 * T, step = 0.03;
+    for (let x = -iw / 2 + step / 2; x < iw / 2; x += step) k.box(0.013, ph, 0.004, f, x, y0, split);
+    for (let y = y0; y < y0 + ph; y += step) k.box(iw, 0.013, 0.004, f, 0, y, split);
+  },
   fogao: (k, { w, d, h }, c) => { k.box(w, h - 0.05, d, mat(c, 0.35, 0.2), 0, 0.05); burners(k, w * 0.94, d * 0.8, h); oven(k, w * 0.86, h * 0.5, h * 0.16, d / 2); for (let i = 0; i < 5; i++) { const b = k.add(new THREE.CylinderGeometry(0.016, 0.016, 0.03, 12), mat(DARK), (i - 2) * w * 0.16, h - 0.1, d / 2 + 0.012); b.rotation.x = Math.PI / 2; } },
   'lava-seca': (k, { w, d, h }, c) => {
     k.soft(w, h, d - 0.03, mat(c, 0.4, 0.35), 0, 0, -0.015, 0.015); k.box(w - 0.04, 0.1, 0.01, mat(shade(c, 1.15), 0.4, 0.3), 0, h - 0.13, d / 2 - 0.03);

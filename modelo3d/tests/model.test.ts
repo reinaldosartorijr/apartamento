@@ -91,6 +91,13 @@ describe('móveis atuais', () => {
     for (let k = 0; k < 400; k++) [x, z] = resolve(x, z + 0.03, solids);
     expect(z).toBeLessThanOrEqual(1.7 - WALKER_RADIUS + 0.01);
   });
+  it('bancada entre cozinha e sala continua a parede divisória, com prateleiras para a cozinha', () => {
+    const b = CURRENT_ITEMS.find((i) => i.name === 'Bancada entre cozinha e sala')!, wall = WALLS.find((w) => w.id === 'divisoria-cozinha')!;
+    const [x0, x1] = [b.x - b.d / 2, b.x + b.d / 2], z0 = b.z - b.w / 2;
+    expect(b.rot).toBe(-90);
+    expect(x0).toBeLessThan(wall.x1); expect(x1).toBeGreaterThan(wall.x1);
+    expect(z0).toBeGreaterThanOrEqual(wall.z1); expect(z0 - wall.z1).toBeLessThan(0.1);
+  });
 });
 
 describe('editor', () => {
