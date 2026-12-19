@@ -57,8 +57,10 @@ export const CURRENT_ITEMS: Item[] = [
   put('box', 5.61, 3.245, 90),
   put('chuveiro', 6.0, 3.5, 180),
   // Dormitório 2
-  put('berco', 6.095, 0.15, -90),
-  put('armario-aereo', 6.26, 0.57, -90, { w: 2.2 }),
+  put('guarda-roupa-portas', 6.255, -0.21, -90, { w: 0.64, d: 0.35, h: 1.8, name: 'Guarda-roupa do canto' }),
+  put('armario-aereo', 6.255, 0.445, -90, { w: 0.67, h: 0.38, y: 1.42, name: 'Armário sobre o berço' }),
+  put('estante-parede', 6.255, 1.23, -90, { d: 0.35, h: 0.38, y: 1.42, name: 'Estante sobre o berço' }),
+  put('berco', 6.09, 0.85, -90),
   put('comoda', 4.405, 1.36, 90, { w: 0.65, d: 0.42, h: 0.8 }),
   put('estante-baixa', 4.345, 0.62, 90, { name: 'Estante vermelha' }),
   put('estante-baixa', 4.325, -0.16, 90, { w: 0.7, d: 0.28, h: 0.8, color: '#dcdcd8', name: 'Estante cinza' }),

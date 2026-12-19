@@ -75,6 +75,16 @@ describe('móveis atuais', () => {
     expect([...reached].sort()).toEqual(ROOMS.map((r) => r.id).sort());
     expect(reached.size).toBe(7);
   });
+  it('dormitório 2: guarda-roupa no canto da janela, seguido do armário e da estante sobre o berço', () => {
+    const room = ROOMS.find((r) => r.id === 'dorm2')!.rect, by = (n: string) => CURRENT_ITEMS.find((i) => i.name === n)!;
+    const tall = by('Guarda-roupa do canto'), over = by('Armário sobre o berço'), shelf = by('Estante sobre o berço'), crib = CURRENT_ITEMS.find((i) => i.type === 'berco')!;
+    const z0 = (i: Item) => i.z - i.w / 2, z1 = (i: Item) => i.z + i.w / 2;
+    expect(z0(tall) - room.z0).toBeLessThan(0.05);
+    for (const i of [tall, over, shelf]) expect(room.x1 - (i.x + i.d / 2)).toBeLessThan(0.02);
+    expect(Math.abs(z0(over) - z1(tall))).toBeLessThan(0.02); expect(Math.abs(z0(shelf) - z1(over))).toBeLessThan(0.02);
+    for (const i of [over, shelf]) expect(i.y + i.h).toBeCloseTo(tall.h);
+    expect(z0(crib)).toBeGreaterThan(z1(tall)); expect(crib.h).toBeLessThan(over.y);
+  });
   it('portas fechadas e paredes seguram quem caminha', () => {
     const solids = walkSolids([], () => false);
     let [x, z] = [5.2, 0.5];
