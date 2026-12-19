@@ -1,0 +1,207 @@
+/** Interface em HTML. Textos vindos de arquivos entram sempre por textContent. */
+import { ROOMS, roomAt } from '../data/apartment';
+import { CATALOG, CATEGORIES, typeOf, type TypeId } from '../data/catalog';
+import type { Item } from '../data/currentLayout';
+import { SITE } from '../data/site';
+import { warnings } from '../editor/rules';
+import { BASE } from '../editor/store';
+import { ICONS } from '../scene/overlays';
+import { fmtHour, sunDay } from '../sun/sun';
+import type { App, WallMode } from '../app';
+
+type Attrs = Record<string, unknown>;
+function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Attrs = {}, ...kids: (Node | string | null)[]): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v as EventListener);
+    else if (k === 'class') e.className = String(v); else if (v === true) e.setAttribute(k, ''); else if (v !== false && v != null) e.setAttribute(k, String(v));
+  }
+  e.append(...kids.filter((k): k is Node | string => k !== null)); return e;
+}
+const btn = (label: string, on: () => void, a: Attrs = {}) => h('button', { type: 'button', onclick: on, ...a }, label);
+const cm = (v: number) => Math.round(v * 1000) / 10;
+const labelOf = (i: Item) => i.name ?? typeOf(i.type).label;
+
+export function mountUI(root: HTMLElement, app: App) {
+  const S = app.store;
+  const toast = h('div', { class: 'toast', role: 'status' }); let tt = 0;
+  const say = (m: string) => { toast.textContent = m; toast.classList.add('on'); clearTimeout(tt); tt = window.setTimeout(() => toast.classList.remove('on'), 3200); };
+
+  // ---------- Cabeçalho ----------
+  const select = h('select', { 'aria-label': 'Layout', onchange: () => S.switchTo(select.value) });
+  const undo = btn('Desfazer', () => S.undo(), { title: 'Ctrl/Cmd + Z' }), redo = btn('Refazer', () => S.redo(), { title: 'Ctrl/Cmd + Shift + Z' });
+  const file = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: async () => {
+    const f = file.files?.[0]; file.value = ''; if (!f) return;
+    try { say(`Layout "${S.import(await f.text())}" importado.`); } catch (e) { say((e as Error).message); }
+  } });
+  const save = () => {
+    const a = h('a', { href: URL.createObjectURL(new Blob([S.export()], { type: 'application/json' })), download: `${S.active.normalize('NFD').replace(/[^\w-]+/g, '-').toLowerCase()}.json` });
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  const menu = h('details', { class: 'menu' }, h('summary', {}, 'Layout'), h('div', { class: 'pop' },
+    btn('Exportar arquivo', save), btn('Importar arquivo', () => file.click()),
+    btn('Restaurar móveis originais', () => { S.restore(); say('Móveis originais de volta. Use Desfazer para voltar atrás.'); }),
+  ));
+  let armed = 0;
+  const del = btn('Excluir este layout', () => {
+    if (!armed) { armed = window.setTimeout(() => { armed = 0; del.textContent = 'Excluir este layout'; }, 3500); del.textContent = 'Confirmar exclusão'; return; }
+    clearTimeout(armed); armed = 0; del.textContent = 'Excluir este layout'; const n = S.active; S.deleteActive(); say(`Layout "${n}" excluído.`);
+  }, { class: 'danger' });
+  menu.querySelector('.pop')!.append(del);
+  const naming = h('form', { class: 'naming', hidden: true, onsubmit: (e: Event) => { e.preventDefault(); const n = S.saveAs(nameIn.value); naming.hidden = true; say(`Layout "${n}" criado. O original não muda.`); } });
+  const nameIn = h('input', { 'aria-label': 'Nome do novo layout', maxlength: 60, required: true }); naming.append(nameIn, h('button', { type: 'submit', class: 'primary' }, 'Criar'));
+  const fresh = btn('Nova ideia', () => { naming.hidden = !naming.hidden; if (!naming.hidden) { nameIn.value = S.freeName('Ideia'); nameIn.select(); nameIn.focus(); } }, { title: 'Copia o layout atual para experimentar' });
+  const head = h('header', { class: 'bar head' }, h('strong', {}, 'Apartamento 3D'), select, fresh, naming, undo, redo, menu, file);
+
+  // ---------- Modo ----------
+  const mTop = btn('Vista do alto', () => app.setMode('topo')), mWalk = btn('Caminhar', () => { app.setMode('caminhar'); });
+  const modes = h('nav', { class: 'bar modes seg', 'aria-label': 'Modo de visualização' }, mTop, mWalk);
+
+  // ---------- Painel esquerdo ----------
+  const cat = h('div', { class: 'scroll' }), list = h('div', { class: 'scroll', hidden: true });
+  const tCat = btn('Catálogo', () => tab(0)), tList = btn('No apartamento', () => tab(1));
+  const tab = (n: number) => { cat.hidden = n !== 0; list.hidden = n !== 1; tCat.setAttribute('aria-pressed', String(n === 0)); tList.setAttribute('aria-pressed', String(n === 1)); };
+  const side = h('aside', { class: 'panel side' }, h('div', { class: 'seg' }, tCat, tList), cat, list); tab(0);
+  const thumbs = new Map<TypeId, HTMLImageElement>();
+  for (const c of CATEGORIES) {
+    const grid = h('div', { class: 'grid' });
+    for (const [id, t] of Object.entries(CATALOG) as [TypeId, (typeof CATALOG)[TypeId]][]) if (t.cat === c) {
+      const img = h('img', { alt: '', width: 64, height: 64 }); thumbs.set(id, img);
+      grid.append(h('button', { type: 'button', class: 'card', title: `${cm(t.w)} × ${cm(t.d)} × ${cm(t.h)} cm`, onclick: () => { app.addType(id); if (app.mode === 'caminhar') say(`${t.label} adicionado à sua frente.`); } }, img, h('span', {}, t.label)));
+    }
+    cat.append(h('details', { open: c === 'Conforto térmico' || c === 'Sala' }, h('summary', {}, c), grid));
+  }
+  setTimeout(() => { try { for (const [id, url] of app.thumbnails()) thumbs.get(id)!.src = url; } catch (e) { console.warn('Miniaturas indisponíveis', e); } }, 300);
+
+  const drawList = () => {
+    list.replaceChildren();
+    const groups = new Map<string, Item[]>(); for (const i of S.items) { const r = roomAt(i.x, i.z)?.label ?? 'Fora dos cômodos'; groups.set(r, [...(groups.get(r) ?? []), i]); }
+    for (const r of [...ROOMS.map((r) => r.label), 'Fora dos cômodos']) {
+      const g = groups.get(r); if (!g) continue; list.append(h('h3', {}, r));
+      for (const i of g) { const w = warnings(i, S.items).length; list.append(h('button', { type: 'button', class: 'row', 'aria-pressed': S.selected === i.id, onclick: () => { if (app.mode !== 'topo') app.setMode('topo'); S.select(i.id); } }, h('span', {}, labelOf(i)), w ? h('i', { class: 'warn', title: 'Tem aviso' }, '!') : null)); }
+    }
+    if (!S.items.length) list.append(h('p', { class: 'hint' }, 'Nenhum móvel neste layout. Adicione pelo catálogo.'));
+  };
+
+  // ---------- Inspetor ----------
+  const insp = h('aside', { class: 'panel insp', 'aria-label': 'Móvel selecionado' });
+  const field = (label: string, value: number, set: (m: number) => void, min = 1, max = 400) => {
+    const i = h('input', { type: 'number', value: cm(value), min, max, step: 1, onchange: () => { const v = Number(i.value); if (i.value === '' || !Number.isFinite(v) || v < min || v > max) { say(`${label}: use de ${min} a ${max} cm.`); i.value = String(cm(value)); return; } if (Math.abs(v / 100 - value) > 1e-4) set(v / 100); } });
+    return h('label', { class: 'num' }, label, i);
+  };
+  const drawInsp = () => {
+    const i = S.current; insp.hidden = !i || app.mode !== 'topo'; if (!i) return;
+    const t = typeOf(i.type), w = warnings(i, S.items);
+    const name = h('input', { class: 'name', value: labelOf(i), 'aria-label': 'Nome', maxlength: 80, onchange: () => S.patch(i.id, { name: name.value.trim() || undefined }) });
+    const color = h('input', { type: 'color', value: i.color, onchange: () => S.patch(i.id, { color: color.value }) });
+    insp.replaceChildren(
+      h('div', { class: 'title' }, name, btn('×', () => S.select(null), { class: 'x', 'aria-label': 'Fechar' })),
+      i.estimated ? h('p', { class: 'est' }, h('span', {}, 'Medida estimada pelo vídeo. Confira com trena.'), btn('Conferi', () => S.patch(i.id, { estimated: undefined }))) : h('span', { class: 'hint' }, t.cat),
+      h('div', { class: 'nums' }, field('Largura', i.w, (v) => app.resize3({ w: v })), field('Profund.', i.d, (v) => app.resize3({ d: v })), field('Altura', i.h, (v) => app.resize3({ h: v }), 1, 250),
+        t.mount === 'parede' || t.mount === 'apoio' ? field('Do piso', i.y, (v) => app.resize3({ y: v }), 0, 240) : null),
+      h('label', { class: 'color' }, 'Cor', color),
+      t.mount === 'teto' ? h('p', { class: 'hint' }, 'Preso a um ponto de luz do teto. Arraste para trocar de ponto.')
+        : t.mount === 'parede' ? h('p', { class: 'hint' }, 'Arraste: encosta e gira na parede mais próxima.')
+        : h('div', { class: 'btns' }, btn('Girar 90°', () => app.rotate(90), { title: 'R' }), btn('Girar 15°', () => app.rotate(15), { title: 'Shift + R' })),
+      h('div', { class: 'btns' }, btn('Duplicar', () => app.duplicate(), { title: 'Ctrl/Cmd + D' }), btn('Remover', () => S.remove(i.id), { class: 'danger', title: 'Delete' })),
+      w.length ? h('ul', { class: 'warns' }, ...w.map((x) => h('li', {}, x))) : h('p', { class: 'ok' }, 'Cabe no lugar, sem conflitos.'),
+    );
+  };
+
+  // ---------- Exibição ----------
+  const toggle = (label: string, get: () => boolean, set: (v: boolean) => void, title = '') => { const b = btn(label, () => { set(!get()); refresh(); }, { title }); refreshers.push(() => b.setAttribute('aria-pressed', String(get()))); return b; };
+  const refreshers: (() => void)[] = []; const refresh = () => refreshers.forEach((f) => f());
+  const wallSeg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Altura das paredes' });
+  for (const [id, l] of [['altas', 'Paredes altas'], ['auto', 'Automáticas'], ['baixas', 'Baixas']] as [WallMode, string][]) { const b = btn(l, () => { app.wallMode = id; app.applyWalls(true); app.dirty(); refresh(); }); refreshers.push(() => b.setAttribute('aria-pressed', String(app.wallMode === id))); wallSeg.append(b); }
+  const L = app.layers; let structure = false;
+  const legend = h('div', { class: 'legend panel', hidden: true });
+  const drawLegend = () => {
+    const dot = (c: string, t: string) => h('span', { class: 'k' }, h('i', { style: `background:${c}` }), t), k: Node[] = [];
+    if (L.electric.visible) k.push(...Object.values(ICONS).map((i) => dot(i.color, i.label)));
+    if (L.hydraulic.visible) k.push(dot('#ffe100', 'Não perfurar o piso'), dot('#39d353', 'Shaft: não perfurar'), dot('#3b1fff', 'Água fria'), dot('#0a9a0a', 'Esgoto'), dot('#ff8800', 'Gás'));
+    if (structure) k.push(dot('#7dbcff', 'Parede estrutural: não abrir nem retirar'), dot('#f4f07a', 'Bloco acústico'), dot('#f46bf0', 'Gesso acartonado'), dot('#9ddf8f', 'Shaft'));
+    legend.hidden = !k.length; legend.replaceChildren(...k);
+  };
+  refreshers.push(drawLegend);
+  const shutters = [...app.house.shutters.values()];
+  const view = h('section', { class: 'bar view', 'aria-label': 'Exibição' }, wallSeg,
+    toggle('Móveis', () => app.showItems, (v) => { app.showItems = v; app.sync(); }),
+    toggle('Medidas', () => L.labels.visible, (v) => { L.labels.visible = v; }, 'Nome e medidas dos cômodos'),
+    toggle('Trena', () => app.measuring, (v) => { app.measuring = v; if (v) { if (app.mode !== 'topo') app.setMode('topo'); app.measuring = true; say('Clique em dois pontos para medir.'); } else L.clearTape(); }),
+    toggle('Elétrica', () => L.electric.visible, (v) => { L.electric.visible = v; }),
+    toggle('Hidráulica', () => L.hydraulic.visible, (v) => { L.hydraulic.visible = v; }),
+    toggle('Estrutura', () => structure, (v) => { structure = v; app.house.setHighlight(v); }),
+    toggle('Persianas', () => shutters[0].target > 0, (v) => { shutters.forEach((s) => { s.target = v ? 1 : 0; }); }, 'Persianas de enrolar dos quartos'),
+    btn('De cima', () => { app.topView(); }, { class: 'top-only' }), btn('Centralizar', () => app.homeView(), { class: 'top-only' }));
+
+  // ---------- Sol ----------
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const dIn = h('input', { type: 'date', 'aria-label': 'Data', onchange: () => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(dIn.value); if (m) { app.date = { y: +m[1], m: +m[2], d: +m[3] }; app.setSun(); } } });
+  const tIn = h('input', { type: 'range', min: 0, max: 1439, step: 5, 'aria-label': 'Hora', oninput: () => { app.hour = Number(tIn.value) / 60; app.setSun(); } });
+  const clock = h('output', { class: 'clock' }), info = h('span', { class: 'hint sun-info' });
+  const play = btn('▶', () => { app.playing = !app.playing; play.textContent = app.playing ? '❚❚' : '▶'; }, { 'aria-label': 'Animar o dia', title: 'Animar o dia' });
+  const day = (m: number, d: number) => () => { app.date = { y: app.date.y, m, d }; app.setSun(); };
+  const lights = btn('Luzes: auto', () => { app.lights = app.lights === 'auto' ? 'on' : app.lights === 'on' ? 'off' : 'auto'; lights.textContent = `Luzes: ${{ auto: 'auto', on: 'acesas', off: 'apagadas' }[app.lights]}`; app.setSun(); });
+  const az = h('input', { type: 'range', min: 100, max: 180, step: 1, value: app.facade, 'aria-label': 'Direção da fachada', oninput: () => { app.facade = Number(az.value); azOut.textContent = `${az.value}°`; app.setSun(); try { localStorage.setItem('apartamento-3d:fachada', az.value); } catch { /* segue sem gravar */ } } });
+  const azOut = h('output', {}, `${app.facade}°`);
+  try { const v = Number(localStorage.getItem('apartamento-3d:fachada')); if (v >= 100 && v <= 180) { app.facade = v; az.value = String(v); azOut.textContent = `${v}°`; } } catch { /* usa o padrão */ }
+  const adjust = h('details', { class: 'menu up' }, h('summary', {}, 'Ajustes'), h('div', { class: 'pop' },
+    h('label', {}, 'Fachada ', azOut, az), h('p', { class: 'hint' }, '135° é sudeste exato. Ajuste até o sol do modelo bater com o real.'),
+    (() => { const o = h('output', {}, '1,65 m'), e = h('input', { type: 'range', min: 100, max: 195, value: 165, oninput: () => { app.walk.eye = Number(e.value) / 100; o.textContent = `${app.walk.eye.toFixed(2).replace('.', ',')} m`; } }); return h('label', {}, 'Altura dos olhos ', o, e); })()));
+  const sun = h('section', { class: 'bar sun', 'aria-label': 'Sol' }, play, clock, tIn, dIn, btn('Verão', day(12, 21)), btn('Inverno', day(6, 21)), lights, adjust, info);
+  let key = '', sd = sunDay(app.date, SITE, app.facade);
+  app.onSun = () => {
+    const k = JSON.stringify([app.date, app.facade]); if (k !== key) { key = k; sd = sunDay(app.date, SITE, app.facade); dIn.value = `${app.date.y}-${pad(app.date.m)}-${pad(app.date.d)}`; }
+    clock.textContent = fmtHour(Math.floor(app.hour * 60 + 1e-6) / 60); tIn.value = String(Math.round(app.hour * 60));
+    info.textContent = `Sol na fachada: ${sd.facade.map(([a, b]) => `${fmtHour(a)} às ${fmtHour(b)}`).join(', ') || 'nenhum'} · nasce ${fmtHour(sd.rise)}, põe ${fmtHour(sd.set)}`;
+  };
+
+  // ---------- Bússola, dicas, caminhada ----------
+  const compass = h('div', { class: 'compass', title: 'Norte', 'aria-hidden': true }); compass.innerHTML = '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="22"/><path d="M24 6l6 18H18z" class="n"/><path d="M24 42l-6-18h12z" class="s"/></svg><b>N</b>';
+  const needle = compass.querySelector('svg')!, north = compass.querySelector('b')!;
+  const tip = h('div', { class: 'tip', hidden: true }); app.onTip = (t, x, y) => { tip.hidden = !t; if (t) { tip.textContent = t; tip.style.transform = `translate(${Math.min(x + 14, innerWidth - 230)}px, ${y + 16}px)`; } };
+  const cross = h('div', { class: 'cross', 'aria-hidden': true }), prompt = h('div', { class: 'prompt', role: 'status' });
+  const rooms = h('nav', { class: 'bar rooms', 'aria-label': 'Ir para o cômodo' }, ...ROOMS.map((r) => btn(r.label.split(' /')[0], () => app.goTo(r.id))));
+  app.onFrame = () => {
+    const look = app.mode === 'topo' ? app.orbit.target.clone().sub(app.topCam.position) : null;
+    const lx = look ? look.x : -Math.sin(app.walk.yaw), lz = look ? look.z : -Math.cos(app.walk.yaw);
+    const head = app.facade + (Math.atan2(lx, -lz) * 180) / Math.PI; needle.style.transform = `rotate(${-head}deg)`;
+    const a = (-head * Math.PI) / 180; north.style.transform = `translate(${Math.sin(a) * 30}px, ${-Math.cos(a) * 30}px)`;
+    if (app.mode === 'caminhar') {
+      const d = app.doorNear(), door = d ? app.house.doors.get(d)! : null, locked = document.pointerLockElement === app.renderer.domElement;
+      const t = door ? `E: ${door.open ? 'fechar' : 'abrir'} ${door.label.charAt(0).toLowerCase()}${door.label.slice(1)}` : locked ? '' : 'WASD ou setas andam · arraste para olhar · clique para prender o mouse (Esc solta)';
+      if (prompt.textContent !== t) prompt.textContent = t;
+    }
+  };
+  app.onMode = () => { const t = app.mode === 'topo'; root.dataset.mode = app.mode; mTop.setAttribute('aria-pressed', String(t)); mWalk.setAttribute('aria-pressed', String(!t)); drawInsp(); refresh(); if (!t) { tip.hidden = true; app.renderer.domElement.focus({ preventScroll: true }); } };
+
+  // ---------- Teclado ----------
+  const typing = () => { const a = document.activeElement; return a instanceof HTMLInputElement || a instanceof HTMLSelectElement || a instanceof HTMLTextAreaElement; };
+  addEventListener('keydown', (e) => {
+    if (typing()) { if (e.key === 'Escape') (document.activeElement as HTMLElement).blur(); return; }
+    const mod = e.ctrlKey || e.metaKey;
+    if (mod && e.code === 'KeyZ') { e.preventDefault(); e.shiftKey ? S.redo() : S.undo(); return; }
+    if (mod && e.code === 'KeyY') { e.preventDefault(); S.redo(); return; }
+    if (app.mode === 'caminhar') {
+      if (mod) return; if (/^(Key[WASD]|Arrow|Shift)/.test(e.code)) { app.walk.keys.add(e.code); if (e.code.startsWith('Arrow')) e.preventDefault(); }
+      if (e.code === 'KeyE' && !e.repeat) { const d = app.doorNear(); if (d) app.toggleDoor(d); } return;
+    }
+    if (e.key === 'Escape') { if (app.measuring) { app.measuring = false; L.clearTape(); refresh(); } else S.select(null); return; }
+    if (!S.current) return;
+    if (mod && e.code === 'KeyD') { e.preventDefault(); app.duplicate(); } else if (mod) return;
+    else if (e.code === 'KeyR') app.rotate(e.shiftKey ? 15 : 90);
+    else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); S.remove(S.current.id); }
+    else if (e.key.startsWith('Arrow')) { e.preventDefault(); const s = e.shiftKey ? 0.01 : 0.05; app.nudge(e.key === 'ArrowLeft' ? -s : e.key === 'ArrowRight' ? s : 0, e.key === 'ArrowUp' ? -s : e.key === 'ArrowDown' ? s : 0); }
+  });
+  addEventListener('keyup', (e) => app.walk.keys.delete(e.code)); addEventListener('blur', () => app.walk.keys.clear());
+  addEventListener('pointerdown', (e) => { for (const d of root.querySelectorAll<HTMLDetailsElement>('details.menu[open]')) if (!d.contains(e.target as Node)) d.open = false; });
+
+  let warned = false;
+  const sync = () => {
+    select.replaceChildren(...S.names.map((n) => h('option', { value: n, selected: n === S.active }, n))); undo.disabled = !S.canUndo; redo.disabled = !S.canRedo; del.hidden = S.active === BASE;
+    drawList(); drawInsp(); if (!S.persistent && !warned) { warned = true; say('O navegador bloqueou a gravação. Use Exportar para guardar o layout.'); }
+  };
+  S.on(sync);
+  root.append(head, modes, side, insp, legend, h('div', { class: 'foot' }, rooms, view, sun), compass, cross, prompt, tip, toast);
+  sync(); app.onMode(); app.setSun();
+}

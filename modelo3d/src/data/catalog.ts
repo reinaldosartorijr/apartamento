@@ -1,0 +1,90 @@
+/** Catálogo de móveis. Medidas padrão em metros; tudo editável na tela. */
+export type Mount = 'piso' | 'parede' | 'teto' | 'apoio';
+export type Category = 'Sala' | 'Escritório' | 'Cozinha e serviço' | 'Quarto' | 'Banho' | 'Conforto térmico' | 'Outros';
+
+export interface ItemType {
+  label: string;
+  cat: Category;
+  w: number; d: number; h: number;
+  color: string;
+  mount: Mount;
+  /** Altura da base para itens de parede. */
+  y?: number;
+  /** Não bloqueia passagem nem conta como sobreposição (tapete, cortina). */
+  soft?: boolean;
+  /** Pode encaixar sob mesas sem aviso. */
+  tucks?: boolean;
+  table?: boolean;
+}
+
+const t = (label: string, cat: Category, w: number, d: number, h: number, color: string, mount: Mount = 'piso', extra: Partial<ItemType> = {}): ItemType =>
+  ({ label, cat, w, d, h, color, mount, ...extra });
+
+export const CATALOG = {
+  'sofa': t('Sofá', 'Sala', 1.8, 0.9, 0.85, '#b3a48c'),
+  'sofa-chaise': t('Sofá com chaise', 'Sala', 2.0, 1.4, 0.85, '#b3a48c'),
+  'poltrona': t('Poltrona', 'Sala', 0.8, 0.8, 0.9, '#5d7f78'),
+  'rack': t('Rack', 'Sala', 1.4, 0.4, 0.5, '#b9854f', 'piso', { table: true }),
+  'tv': t('TV com pé', 'Sala', 1.1, 0.22, 0.68, '#1b1d21', 'apoio'),
+  'tv-parede': t('TV de parede', 'Sala', 1.1, 0.07, 0.63, '#1b1d21', 'parede', { y: 1.1 }),
+  'mesa-centro': t('Mesa de centro', 'Sala', 0.8, 0.5, 0.38, '#b9854f', 'piso', { table: true }),
+  'aparador': t('Aparador', 'Sala', 1.0, 0.4, 0.8, '#c8975f', 'piso', { table: true }),
+  'estante': t('Estante', 'Sala', 0.8, 0.3, 1.8, '#f1efea'),
+  'tapete': t('Tapete', 'Sala', 1.6, 1.2, 0.015, '#c9bda6', 'piso', { soft: true }),
+  'luminaria': t('Luminária de piso', 'Sala', 0.35, 0.35, 1.6, '#2f3136'),
+  'planta': t('Planta em vaso', 'Sala', 0.4, 0.4, 0.95, '#b5643c'),
+  'quadro': t('Quadro', 'Sala', 0.6, 0.03, 0.8, '#d7a35a', 'parede', { y: 1.2, soft: true }),
+  'cortina': t('Cortina', 'Sala', 1.0, 0.1, 2.3, '#e9e4da', 'parede', { y: 0.04, soft: true }),
+
+  'mesa-jantar': t('Mesa de jantar', 'Escritório', 1.2, 0.75, 0.76, '#b9854f', 'piso', { table: true }),
+  'mesa-redonda': t('Mesa redonda', 'Escritório', 0.9, 0.9, 0.76, '#f1efea', 'piso', { table: true }),
+  'mesa-dobravel': t('Mesa dobrável', 'Escritório', 0.6, 0.5, 0.72, '#3a3d42', 'piso', { table: true }),
+  'cadeira': t('Cadeira', 'Escritório', 0.45, 0.5, 0.88, '#b9854f', 'piso', { tucks: true }),
+  'banqueta': t('Banqueta', 'Escritório', 0.38, 0.38, 0.65, '#d9b778', 'piso', { tucks: true }),
+  'escrivaninha': t('Escrivaninha', 'Escritório', 1.2, 0.6, 0.75, '#c8975f', 'piso', { table: true }),
+  'cadeira-gamer': t('Cadeira gamer', 'Escritório', 0.65, 0.65, 1.25, '#26282d', 'piso', { tucks: true }),
+  'monitor': t('Monitor', 'Escritório', 0.6, 0.2, 0.46, '#1b1d21', 'apoio'),
+
+  'geladeira': t('Geladeira', 'Cozinha e serviço', 0.7, 0.7, 1.8, '#a9acad'),
+  'bancada-pia': t('Bancada com pia', 'Cozinha e serviço', 1.2, 0.55, 0.92, '#f3f2ee'),
+  'bancada-cooktop': t('Cooktop com forno', 'Cozinha e serviço', 0.65, 0.55, 0.92, '#f3f2ee'),
+  'balcao': t('Balcão com portas', 'Cozinha e serviço', 0.8, 0.5, 0.92, '#f3f2ee', 'piso', { table: true }),
+  'bancada-apoio': t('Bancada de apoio', 'Cozinha e serviço', 0.9, 0.35, 0.9, '#c8975f', 'piso', { table: true }),
+  'fogao': t('Fogão de piso', 'Cozinha e serviço', 0.52, 0.6, 0.92, '#e9e9e6'),
+  'lava-seca': t('Lava e seca', 'Cozinha e serviço', 0.6, 0.6, 0.85, '#7c8083', 'piso', { table: true }),
+  'tanque': t('Tanque', 'Cozinha e serviço', 0.5, 0.45, 0.85, '#f4f4f2'),
+  'armario-aereo': t('Armário aéreo', 'Cozinha e serviço', 1.2, 0.35, 0.75, '#f3f2ee', 'parede', { y: 1.45 }),
+  'nicho-microondas': t('Nicho com micro-ondas', 'Cozinha e serviço', 0.75, 0.38, 0.42, '#f3f2ee', 'parede', { y: 1.45 }),
+  'prateleira': t('Prateleira', 'Cozinha e serviço', 0.8, 0.22, 0.04, '#c8975f', 'parede', { y: 1.5 }),
+
+  'cama-casal': t('Cama de casal', 'Quarto', 1.38, 1.98, 1.15, '#34363b'),
+  'cama-solteiro': t('Cama de solteiro', 'Quarto', 0.88, 1.95, 0.9, '#c8975f'),
+  'berco': t('Berço', 'Quarto', 1.3, 0.68, 1.0, '#f5f4f0'),
+  'criado-mudo': t('Criado-mudo', 'Quarto', 0.4, 0.38, 0.5, '#f3f2ee', 'piso', { table: true }),
+  'guarda-roupa': t('Guarda-roupa de correr', 'Quarto', 2.0, 0.6, 2.25, '#eceae5'),
+  'comoda': t('Cômoda', 'Quarto', 0.8, 0.45, 0.85, '#f3f2ee', 'piso', { table: true }),
+  'estante-baixa': t('Estante baixa', 'Quarto', 0.75, 0.32, 0.75, '#b3282d', 'piso', { table: true }),
+
+  'vaso-sanitario': t('Vaso sanitário', 'Banho', 0.37, 0.62, 0.78, '#f6f6f4'),
+  'lavatorio': t('Lavatório', 'Banho', 0.5, 0.42, 0.85, '#f6f6f4'),
+  'espelheira': t('Espelheira', 'Banho', 0.5, 0.13, 0.65, '#33353a', 'parede', { y: 1.25 }),
+  'box': t('Box de vidro', 'Banho', 0.9, 0.04, 1.9, '#1f2023'),
+  'chuveiro': t('Chuveiro', 'Banho', 0.25, 0.4, 0.1, '#c5c8ca', 'parede', { y: 2.02, soft: true }),
+
+  'ventilador-teto': t('Ventilador de teto', 'Conforto térmico', 1.1, 1.1, 0.3, '#f1efea', 'teto'),
+  'ventilador-parede': t('Ventilador de parede', 'Conforto térmico', 0.5, 0.35, 0.55, '#26282d', 'parede', { y: 1.75 }),
+  'ventilador-coluna': t('Ventilador de coluna', 'Conforto térmico', 0.42, 0.42, 1.25, '#1f2023'),
+  'ventilador-torre': t('Ventilador torre', 'Conforto térmico', 0.28, 0.28, 1.0, '#33353a'),
+  'circulador': t('Circulador de ar', 'Conforto térmico', 0.35, 0.28, 0.4, '#33353a', 'apoio'),
+  'climatizador': t('Climatizador evaporativo', 'Conforto térmico', 0.38, 0.32, 0.8, '#eef0f1'),
+  'desumidificador': t('Desumidificador', 'Conforto térmico', 0.34, 0.24, 0.5, '#eef0f1'),
+  'cortina-blackout': t('Cortina blackout', 'Conforto térmico', 1.4, 0.1, 2.3, '#6d7480', 'parede', { y: 0.04, soft: true }),
+  'persiana-interna': t('Persiana interna', 'Conforto térmico', 1.35, 0.06, 1.35, '#e6dfd0', 'parede', { y: 0.92, soft: true }),
+  'rolo-interno': t('Rolô interno', 'Conforto térmico', 1.35, 0.07, 1.35, '#d8d2c4', 'parede', { y: 0.92, soft: true }),
+
+  'sob-medida': t('Móvel sob medida', 'Outros', 0.8, 0.4, 0.8, '#8fb3ad'),
+} satisfies Record<string, ItemType>;
+
+export type TypeId = keyof typeof CATALOG;
+export const typeOf = (id: TypeId): ItemType => CATALOG[id];
+export const CATEGORIES: Category[] = ['Sala', 'Escritório', 'Cozinha e serviço', 'Quarto', 'Banho', 'Conforto térmico', 'Outros'];

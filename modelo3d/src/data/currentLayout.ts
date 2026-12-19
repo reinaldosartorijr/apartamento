@@ -1,0 +1,72 @@
+/**
+ * Móveis atuais, posicionados a partir do vídeo. Todas as medidas são
+ * ESTIMADAS até serem conferidas com trena.
+ */
+import { typeOf, type TypeId } from './catalog';
+
+export interface Item {
+  id: string;
+  type: TypeId;
+  name?: string;
+  /** Centro no piso. */
+  x: number; z: number;
+  /** Altura da base. */
+  y: number;
+  /** Graus; 0 = frente para +z (fundo da planta). */
+  rot: number;
+  w: number; d: number; h: number;
+  color: string;
+  estimated?: boolean;
+}
+
+type Extra = Partial<Pick<Item, 'w' | 'd' | 'h' | 'y' | 'color' | 'name'>>;
+let n = 0;
+const put = (type: TypeId, x: number, z: number, rot: number, e: Extra = {}): Item => {
+  const t = typeOf(type);
+  return { id: `atual-${++n}`, type, x, z, rot, y: t.y ?? 0, w: t.w, d: t.d, h: t.h, color: t.color, estimated: true, ...e };
+};
+
+export const CURRENT_ITEMS: Item[] = [
+  // Cozinha e área de serviço
+  put('geladeira', 0.37, 3.68, 90),
+  put('bancada-pia', 0.275, 2.7, 90),
+  put('bancada-cooktop', 0.275, 1.775, 90),
+  put('balcao', 0.21, 1.11, 90, { w: 0.68, d: 0.42, name: 'Balcão raso' }),
+  put('nicho-microondas', 0.19, 2.9, 90),
+  put('armario-aereo', 0.175, 2.9, 90, { w: 0.75, h: 0.4, y: 1.88, name: 'Armário sobre o micro-ondas' }),
+  put('armario-aereo', 0.175, 1.9, 90, { w: 1.24 }),
+  put('lava-seca', 0.62, 0.33, 0),
+  put('bancada-apoio', 1.325, 1.4, -90),
+  // Estar e jantar
+  put('sofa-chaise', 2.345, 1.11, 90, { w: 1.86 }),
+  put('aparador', 2.16, 2.28, 0),
+  put('rack', 3.84, 1.05, -90, { w: 1.35 }),
+  put('tv', 3.88, 1.05, -90, { y: 0.5 }),
+  put('cortina', 2.2, 0.05, 0, { w: 1.05, name: 'Cortina esquerda' }),
+  put('cortina', 3.84, 0.05, 0, { w: 0.35, name: 'Cortina direita' }),
+  put('escrivaninha', 3.42, 3.77, 180, { d: 0.55 }),
+  put('monitor', 3.42, 3.9, 180, { y: 0.75 }),
+  put('cadeira-gamer', 3.42, 3.14, 0),
+  // Terraço
+  put('mesa-dobravel', 2.0, -0.6, 0),
+  put('planta', 3.5, -0.68, 0, { h: 0.45, name: 'Vaso grande' }),
+  // Banho
+  put('lavatorio', 4.47, 3.84, 180),
+  put('espelheira', 4.47, 3.985, 180),
+  put('vaso-sanitario', 5.24, 3.74, 180),
+  put('box', 5.61, 3.245, 90),
+  put('chuveiro', 6.0, 3.5, 180),
+  // Dormitório 2
+  put('berco', 6.095, 0.15, -90),
+  put('armario-aereo', 6.26, 0.57, -90, { w: 2.2 }),
+  put('comoda', 4.405, 1.36, 90, { w: 0.65, d: 0.42, h: 0.8 }),
+  put('estante-baixa', 4.345, 0.62, 90, { name: 'Estante vermelha' }),
+  put('estante-baixa', 4.325, -0.16, 90, { w: 0.7, d: 0.28, h: 0.8, color: '#dcdcd8', name: 'Estante cinza' }),
+  // Dormitório 1
+  put('cama-casal', 7.935, 1.13, -90),
+  put('criado-mudo', 8.735, 0.22, -90),
+  put('criado-mudo', 8.735, 2.04, -90),
+  put('guarda-roupa', 7.79, 2.85, 180, { w: 2.25, d: 0.5 }),
+  put('tv-parede', 6.61, 1.0, 90, { w: 0.97, h: 0.56, y: 1.25 }),
+  put('ventilador-coluna', 6.8, 0.225, 0),
+];

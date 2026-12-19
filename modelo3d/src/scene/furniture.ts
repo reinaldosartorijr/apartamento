@@ -1,0 +1,252 @@
+/** Geometria paramétrica dos móveis. Origem no centro da base; frente em +z. */
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import type { TypeId } from '../data/catalog';
+import type { Item } from '../data/currentLayout';
+import { chaiseParts } from '../editor/rules';
+import { darkGlass, mat, shade } from './materials';
+
+type M = THREE.Material;
+const WHITE = '#f3f2ee', INOX = '#b9bdbf', DARK = '#1f2125', BLACK = '#15161a';
+
+class Kit {
+  g = new THREE.Group();
+  add(geo: THREE.BufferGeometry, m: M, x: number, y: number, z: number) {
+    const o = new THREE.Mesh(geo, m);
+    o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; this.g.add(o);
+    return o;
+  }
+  /** Caixa; y é a base. */
+  box(w: number, h: number, d: number, m: M, x = 0, y = 0, z = 0) { return this.add(new THREE.BoxGeometry(w, h, d), m, x, y + h / 2, z); }
+  soft(w: number, h: number, d: number, m: M, x = 0, y = 0, z = 0, r = 0.05) {
+    return this.add(new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.1, h / 2.1, d / 2.1)), m, x, y + h / 2, z);
+  }
+  cyl(r: number, h: number, m: M, x = 0, y = 0, z = 0, r2 = r) { return this.add(new THREE.CylinderGeometry(r2, r, h, 24), m, x, y + h / 2, z); }
+  ball(r: number, m: M, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1) { const o = this.add(new THREE.SphereGeometry(r, 20, 14), m, x, y, z); o.scale.set(sx, sy, sz); return o; }
+  legs(w: number, d: number, h: number, m: M, t = 0.04) { for (const a of [-1, 1]) for (const b of [-1, 1]) this.box(t, h, t, m, a * (w / 2 - t / 2), 0, b * (d / 2 - t / 2)); }
+  /** Frentes de porta/gaveta em grade, com puxador. */
+  fronts(w: number, h: number, z: number, cols: number, rows: number, m: M, y = 0, x = 0, knob: 'ponto' | 'barra' = 'ponto') {
+    const gap = 0.008, cw = w / cols, rh = h / rows;
+    for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+      const cx = x - w / 2 + cw * (i + 0.5), cy = y + rh * j;
+      this.box(cw - gap, rh - gap, 0.018, m, cx, cy + gap / 2, z + 0.009);
+      if (knob === 'barra') this.box(Math.min(0.12, cw * 0.4), 0.014, 0.02, mat(DARK, 0.4, 0.5), cx, cy + rh * 0.72, z + 0.027);
+      else this.ball(0.013, mat(DARK, 0.4, 0.5), cols > 1 ? cx + (i % 2 ? -1 : 1) * (cw / 2 - 0.05) : cx + cw / 2 - 0.05, cy + (y > 0.8 ? 0.07 : rh - 0.09), z + 0.028);
+    }
+  }
+}
+
+/** Hélice que gira na cena (userData.spin = eixo). */
+function rotor(k: Kit, r: number, blades: number, m: M, at: [number, number, number], axis: 'y' | 'z', width = 0.12) {
+  const g = new THREE.Group(); g.position.set(...at);
+  for (let i = 0; i < blades; i++) {
+    const p = new THREE.Group(); p.rotation[axis] = (i / blades) * Math.PI * 2;
+    const b = new THREE.Mesh(axis === 'y' ? new THREE.BoxGeometry(r * 0.8, 0.012, width) : new THREE.BoxGeometry(r * 0.8, width, 0.01), m);
+    b.position.x = r * 0.58; b.rotation.x = axis === 'y' ? 0.2 : 0.5; b.castShadow = true; p.add(b); g.add(p);
+  }
+  g.userData.spin = axis; k.g.add(g);
+}
+function fanHead(k: Kit, r: number, y: number, z: number, color: string) {
+  const m = mat(color, 0.5);
+  for (const dz of [-0.05, 0.05]) for (const s of [1, 0.68, 0.36]) { const t = k.add(new THREE.TorusGeometry(r * s, s === 1 ? 0.01 : 0.004, 8, 40), m, 0, y, z + dz); t.receiveShadow = false; }
+  for (let a = 0; a < 12; a++) for (const dz of [-0.05, 0.05]) { const b = k.add(new THREE.BoxGeometry(r * 2, 0.004, 0.004), m, 0, y, z + dz); b.rotation.z = (a / 12) * Math.PI; }
+  const hub = k.add(new THREE.CylinderGeometry(0.045, 0.045, 0.14, 20), mat('#8d9194', 0.4, 0.3), 0, y, z); hub.rotation.x = Math.PI / 2;
+  rotor(k, r * 0.95, 5, m, [0, y, z], 'z', r * 0.42);
+}
+function folds(k: Kit, w: number, h: number, d: number, m: M) {
+  const n = Math.max(24, Math.round(w * 60)), s = new THREE.PlaneGeometry(w, h, n, 1), p = s.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin((p.getX(i) / 0.13) * Math.PI * 2) * d * 0.32);
+  s.computeVertexNormals();
+  const c = k.add(s, m, 0, h / 2, 0);
+  const rod = k.add(new THREE.CylinderGeometry(0.012, 0.012, w + 0.06, 12), mat('#d8d6d0', 0.4, 0.4), 0, h + 0.005, 0); rod.rotation.z = Math.PI / 2;
+  return c;
+}
+function doubleSided(color: string, rough = 0.95) { const m = mat(color, rough).clone(); m.side = THREE.DoubleSide; return m; }
+function bed(k: Kit, { w, d, h }: Item, c: string, pillows: number) {
+  const L = d - 0.08;
+  k.soft(w, 0.28, L, mat(shade(c, 1.1), 0.9), 0, 0.04, 0.04, 0.03);
+  k.soft(w - 0.02, 0.22, L - 0.02, mat('#f4f1ea', 0.95), 0, 0.32, 0.04, 0.07);
+  k.soft(w + 0.02, 0.1, L * 0.62, mat('#e6e0d4', 0.95), 0, 0.47, d / 2 - L * 0.31 - 0.005, 0.045);
+  k.soft(w + 0.03, 0.06, L * 0.2, mat('#34508a', 0.95), 0, 0.54, d / 2 - L * 0.2, 0.028);
+  for (let i = 0; i < pillows; i++) { const p = k.soft(w / pillows - 0.1, 0.13, 0.38, mat(i % 2 ? '#34508a' : '#fbfaf6', 0.95), (i - (pillows - 1) / 2) * (w / pillows), 0.54, -d / 2 + 0.33, 0.06); p.rotation.x = 0.22; }
+  k.soft(w + 0.02, h, 0.08, mat(c, 0.85), 0, 0, -d / 2 + 0.04, 0.02);
+  for (let y = 0.6; y < h - 0.05; y += 0.12) k.box(w - 0.02, 0.006, 0.004, mat(shade(c, 0.6)), 0, y, -d / 2 + 0.082);
+}
+function counter(k: Kit, { w, d, h }: Item) {
+  k.box(w, h - 0.14, d - 0.04, mat(WHITE), 0, 0.1, -0.02);
+  k.box(w, 0.1, d - 0.1, mat('#d9d7d1'), 0, 0, -0.05);
+  k.box(w, 0.04, d, mat('#17181b', 0.18), 0, h - 0.04, 0);
+}
+
+type Build = (k: Kit, i: Item, c: string) => void;
+const B: Record<TypeId, Build> = {
+  sofa: (k, { w, d, h }, c) => sofa(k, w, d, h, c, 0),
+  'sofa-chaise': (k, { w, d, h }, c) => sofa(k, w, d, h, c, 1),
+  poltrona: (k, { w, d, h }, c) => sofa(k, w, d, h, c, 0),
+  rack: (k, { w, d, h }, c) => {
+    const f = mat(WHITE, 0.4);
+    k.box(w, 0.03, d, mat(c, 0.6), 0, h - 0.03); k.box(w - 0.08, 0.025, d - 0.04, mat(c, 0.6), 0, h * 0.42);
+    k.legs(w, d, h - 0.03, f, 0.035);
+    for (const s of [-1, 1]) { k.box(w, 0.03, 0.03, f, 0, h - 0.06, s * (d / 2 - 0.017)); k.box(0.03, 0.03, d, f, s * (w / 2 - 0.017), h * 0.38, 0); }
+  },
+  tv: (k, { w, d, h }, c) => {
+    k.box(w, h - 0.07, 0.035, mat(c, 0.3), 0, 0.07); k.box(w - 0.03, h - 0.1, 0.004, mat('#20303c', 0.12), 0, 0.085, 0.0195);
+    for (const s of [-1, 1]) k.box(0.03, 0.07, d, mat(c), s * w * 0.32);
+  },
+  'tv-parede': (k, { w, d, h }, c) => {
+    k.box(w * 0.4, h * 0.4, d - 0.03, mat(DARK), 0, h * 0.3, -0.015);
+    k.box(w, h, 0.03, mat(c, 0.3), 0, 0, d / 2 - 0.018); k.box(w - 0.03, h - 0.03, 0.004, mat('#20303c', 0.12), 0, 0.015, d / 2 - 0.002);
+  },
+  'mesa-centro': (k, { w, d, h }, c) => { k.soft(w, 0.04, d, mat(c, 0.55), 0, h - 0.04, 0, 0.015); k.legs(w - 0.06, d - 0.06, h - 0.04, mat(DARK)); },
+  aparador: (k, { w, d, h }, c) => {
+    k.box(w, 0.03, d, mat(c, 0.55), 0, h - 0.03); k.box(w - 0.04, h - 0.13, d - 0.03, mat(WHITE), 0, 0.1, -0.01);
+    k.legs(w - 0.08, d - 0.06, 0.1, mat(WHITE)); k.fronts(w - 0.05, h - 0.15, d / 2 - 0.025, 2, 2, mat(WHITE), 0.11, 0, 'barra');
+  },
+  estante: (k, { w, d, h }, c) => shelf(k, w, d, h, c, Math.max(2, Math.round(h / 0.36)), true),
+  'estante-baixa': (k, { w, d, h }, c) => shelf(k, w, d, h, c, 2, true),
+  tapete: (k, { w, d, h }, c) => { k.box(w, h, d, mat(c, 1)); k.box(w - 0.14, 0.002, d - 0.14, mat(shade(c, 1.12), 1), 0, h); },
+  luminaria: (k, { w, h }, c) => { k.cyl(w * 0.42, 0.02, mat(c)); k.cyl(0.012, h - 0.25, mat(c), 0, 0.02); k.cyl(w / 2, 0.26, mat('#f5e9cf', 0.9, 0, '#ffdf9e'), 0, h - 0.26, 0, w * 0.34); },
+  planta: (k, { w, h }, c) => {
+    const ph = Math.min(0.34, h * 0.75); k.cyl(w * 0.33, ph, mat(c, 0.85), 0, 0, 0, w * 0.46); k.cyl(w * 0.42, 0.01, mat('#3d2c20', 1), 0, ph - 0.02);
+    for (let a = 0; a < 11 && h - ph > 0.2; a++) {
+      const l = (h - ph) * (0.65 + (a % 3) * 0.17), s = k.ball(0.5, mat(a % 2 ? '#4d7a4a' : '#6a9658', 0.8), Math.sin(a * 2.4) * w * 0.17, ph + l / 2, Math.cos(a * 2.4) * w * 0.17, 0.09, l, 0.03);
+      s.rotation.set(Math.cos(a * 2.4) * 0.4, a * 2.4, -Math.sin(a * 2.4) * 0.4);
+    }
+  },
+  quadro: (k, { w, d, h }, c) => { k.box(w, h, d, mat(DARK)); k.box(w - 0.06, h - 0.06, 0.004, mat('#f6f2e8'), 0, 0.03, d / 2); k.ball(0.5, mat(c, 0.9), 0, h * 0.55, d / 2 + 0.002, w * 0.42, w * 0.42, 0.004); k.box(w * 0.55, h * 0.16, 0.006, mat('#3f6b66'), 0, h * 0.16, d / 2 + 0.002); },
+  cortina: (k, { w, d, h }, c) => { folds(k, w, h, d, doubleSided(c)); },
+  'cortina-blackout': (k, { w, d, h }, c) => { folds(k, w, h, d, doubleSided(c)); },
+  'persiana-interna': (k, { w, d, h }, c) => { k.box(w, 0.05, d, mat(shade(c, 0.9)), 0, h - 0.05); for (let y = 0.02; y < h - 0.07; y += 0.032) { const s = k.box(w - 0.02, 0.003, 0.034, mat(c), 0, y); s.rotation.x = 1.05; } },
+  'rolo-interno': (k, { w, d, h }, c) => { const r = k.add(new THREE.CylinderGeometry(d / 2, d / 2, w, 16), mat(WHITE), 0, h - d / 2, 0); r.rotation.z = Math.PI / 2; k.box(w - 0.04, h - 0.05, 0.004, mat(c, 1), 0, 0.02); k.box(w - 0.04, 0.02, 0.016, mat(WHITE)); },
+
+  'mesa-jantar': (k, { w, d, h }, c) => { k.soft(w, 0.035, d, mat(c, 0.55), 0, h - 0.035, 0, 0.012); k.legs(w - 0.08, d - 0.08, h - 0.035, mat(shade(c, 0.75)), 0.055); },
+  'mesa-redonda': (k, { w, d, h }, c) => { const t = k.cyl(0.5, 0.03, mat(c, 0.5), 0, h - 0.03); t.scale.set(w, 1, d); k.cyl(0.035, h - 0.04, mat(DARK), 0, 0.02); const f = k.cyl(0.5, 0.02, mat(DARK)); f.scale.set(w * 0.55, 1, d * 0.55); },
+  'mesa-dobravel': (k, { w, d, h }, c) => {
+    k.box(w, 0.02, d, mat(c), 0, h - 0.02);
+    for (const s of [-1, 1]) for (const e of [-1, 1]) { const l = k.add(new THREE.CylinderGeometry(0.01, 0.01, Math.hypot(h, d * 0.8), 8), mat(DARK), s * (w / 2 - 0.04), h / 2 - 0.01, 0); l.rotation.x = e * Math.atan2(d * 0.8, h); }
+  },
+  cadeira: (k, { w, d, h }, c) => { const m = mat(c, 0.6); k.soft(w, 0.04, d - 0.04, m, 0, 0.43, 0.02, 0.015); k.legs(w - 0.02, d - 0.04, 0.43, m, 0.035); for (const s of [-1, 1]) k.box(0.035, h - 0.46, 0.03, m, s * (w / 2 - 0.03), 0.46, -d / 2 + 0.03); k.soft(w, 0.2, 0.025, m, 0, h - 0.2, -d / 2 + 0.03, 0.01); },
+  banqueta: (k, { w, d, h }, c) => { const m = mat(c, 0.7); k.box(w, 0.035, d, m, 0, h - 0.035); k.legs(w - 0.02, d - 0.02, h - 0.035, m, 0.035); for (const s of [-1, 1]) { k.box(w - 0.05, 0.03, 0.02, m, 0, h * 0.3, s * (d / 2 - 0.03)); k.box(0.02, 0.03, d - 0.05, m, s * (w / 2 - 0.03), h * 0.4); } },
+  escrivaninha: (k, { w, d, h }, c) => { k.box(w, 0.03, d, mat(c, 0.55), 0, h - 0.03); const f = mat(WHITE, 0.5); k.legs(w - 0.02, d - 0.02, h - 0.03, f); k.box(w * 0.32, 0.14, d - 0.06, f, w * 0.31, h - 0.17); },
+  'cadeira-gamer': (k, { w, d, h }, c) => {
+    const m = mat(c, 0.7), a = mat('#4a4d55', 0.6);
+    for (let i = 0; i < 5; i++) { const r = new THREE.Group(); r.rotation.y = (i / 5) * Math.PI * 2; const l = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.035, w * 0.44), a); l.position.set(0, 0.07, w * 0.22); l.castShadow = true; r.add(l); k.g.add(r); k.ball(0.03, mat(BLACK), Math.sin((i / 5) * Math.PI * 2) * w * 0.43, 0.03, Math.cos((i / 5) * Math.PI * 2) * w * 0.43); }
+    k.cyl(0.03, 0.32, a, 0, 0.09); k.soft(w * 0.76, 0.12, d * 0.74, m, 0, 0.42, 0.02, 0.05);
+    const b = k.soft(w * 0.7, h - 0.55, 0.12, m, 0, 0.53, -d * 0.36, 0.05); b.rotation.x = -0.1;
+    k.soft(w * 0.36, 0.14, 0.06, a, 0, h - 0.22, -d * 0.31, 0.025);
+    for (const s of [-1, 1]) { k.box(0.06, 0.03, 0.26, a, s * w * 0.43, 0.68, 0.01); k.box(0.03, 0.2, 0.04, a, s * w * 0.41, 0.48, 0); }
+  },
+  monitor: (k, { w, d, h }, c) => { k.box(w * 0.4, 0.012, d, mat(c)); k.box(0.04, 0.12, 0.03, mat(c), 0, 0.01, -0.03); k.box(w, h - 0.11, 0.03, mat(c, 0.35), 0, 0.11); k.box(w - 0.02, h - 0.13, 0.003, mat('#24384a', 0.12), 0, 0.12, 0.0165); },
+
+  geladeira: (k, { w, d, h }, c) => {
+    const m = mat(c, 0.32, 0.55), s = h * 0.68;
+    k.box(w, h - 0.03, d - 0.06, mat(shade(c, 0.8), 0.5, 0.3), 0, 0.03, -0.03);
+    k.soft(w, s - 0.04, 0.06, m, 0, 0.035, d / 2 - 0.03, 0.015); k.soft(w, h - s - 0.005, 0.06, m, 0, s + 0.005, d / 2 - 0.03, 0.015);
+    k.box(0.1, s * 0.42, 0.006, mat(BLACK, 0.15), -w / 2 + 0.16, s * 0.5, d / 2); k.box(0.1, (h - s) * 0.7, 0.006, mat(BLACK, 0.15), -w / 2 + 0.16, s + 0.06, d / 2);
+    k.box(0.025, s * 0.42, 0.012, mat('#dfe2e3', 0.25, 0.7), -w / 2 + 0.1, s * 0.5, d / 2); k.box(0.025, (h - s) * 0.7, 0.012, mat('#dfe2e3', 0.25, 0.7), -w / 2 + 0.1, s + 0.06, d / 2);
+  },
+  'bancada-pia': (k, i) => {
+    const { w, d, h } = i; counter(k, i);
+    k.box(0.46, 0.012, 0.34, mat(INOX, 0.3, 0.6), 0, h - 0.008, 0.02); k.box(0.4, 0.006, 0.28, mat('#6f7375', 0.35, 0.6), 0, h + 0.003, 0.02);
+    k.cyl(0.012, 0.24, mat(INOX, 0.25, 0.7), 0, h, -d / 2 + 0.08); const a = k.add(new THREE.TorusGeometry(0.07, 0.011, 10, 20, Math.PI), mat(INOX, 0.25, 0.7), 0, h + 0.24, -d / 2 + 0.15); a.rotation.y = Math.PI / 2;
+    k.fronts(w * 0.36, h - 0.16, d / 2 - 0.04, 1, 4, mat(WHITE), 0.11, w * 0.32, 'barra'); k.fronts(w * 0.62, h - 0.16, d / 2 - 0.04, 2, 1, mat(WHITE), 0.11, -w * 0.18);
+  },
+  'bancada-cooktop': (k, i) => { const { w, d, h } = i; counter(k, i); burners(k, w * 0.84, d * 0.78, h); oven(k, w * 0.82, h * 0.48, h * 0.32, d / 2 - 0.04); },
+  balcao: (k, i) => { const { w, d, h } = i; counter(k, i); k.fronts(w, h - 0.16, d / 2 - 0.04, Math.max(1, Math.round(w / 0.42)), 1, mat(i.color), 0.11); },
+  'bancada-apoio': (k, { w, d, h }, c) => { k.box(w, 0.03, d, mat(c, 0.55), 0, h - 0.03); k.box(w - 0.02, h - 0.03, d - 0.02, mat(WHITE), 0, 0, -0.005); k.fronts(w - 0.02, h - 0.1, d / 2 - 0.015, Math.max(1, Math.round(w / 0.45)), 1, mat(WHITE), 0.06); },
+  fogao: (k, { w, d, h }, c) => { k.box(w, h - 0.05, d, mat(c, 0.35, 0.2), 0, 0.05); burners(k, w * 0.94, d * 0.8, h); oven(k, w * 0.86, h * 0.5, h * 0.16, d / 2); for (let i = 0; i < 5; i++) { const b = k.add(new THREE.CylinderGeometry(0.016, 0.016, 0.03, 12), mat(DARK), (i - 2) * w * 0.16, h - 0.1, d / 2 + 0.012); b.rotation.x = Math.PI / 2; } },
+  'lava-seca': (k, { w, d, h }, c) => {
+    k.soft(w, h, d - 0.03, mat(c, 0.4, 0.35), 0, 0, -0.015, 0.015); k.box(w - 0.04, 0.1, 0.01, mat(shade(c, 1.15), 0.4, 0.3), 0, h - 0.13, d / 2 - 0.03);
+    const r = Math.min(w, h) * 0.32, y = h * 0.43;
+    const t = k.add(new THREE.TorusGeometry(r, 0.03, 12, 36), mat('#b8bcbe', 0.3, 0.6), 0, y, d / 2 - 0.028); t.scale.z = 0.7; const g = k.add(new THREE.CylinderGeometry(r, r, 0.02, 36), mat(BLACK, 0.1), 0, y, d / 2 - 0.02); g.rotation.x = Math.PI / 2;
+    const n = k.add(new THREE.CylinderGeometry(0.028, 0.028, 0.03, 20), mat('#cfd2d3', 0.3, 0.6), 0, h - 0.08, d / 2 - 0.015); n.rotation.x = Math.PI / 2;
+  },
+  tanque: (k, { w, d, h }, c) => { const m = mat(c, 0.25); k.box(0.16, h - 0.3, 0.16, m, 0, 0, -d / 2 + 0.1); basin(k, w, d, 0.3, h, c); },
+  'armario-aereo': (k, { w, d, h }, c) => { k.box(w, h, d - 0.02, mat(shade(c, 0.95)), 0, 0, -0.01); k.fronts(w, h, d / 2 - 0.02, Math.max(1, Math.round(w / 0.42)), 1, mat(c), 0); },
+  'nicho-microondas': (k, { w, d, h }, c) => {
+    const m = mat(c), T = 0.018; k.box(w, T, d, m); k.box(w, T, d, m, 0, h - T); for (const x of [-w / 2 + T / 2, w / 2 - T / 2, w * 0.28]) k.box(T, h, d, m, x); k.box(w, h, 0.01, m, 0, 0, -d / 2 + 0.005);
+    const mw = w * 0.72; k.soft(mw, h * 0.72, d - 0.05, mat('#e4e6e6', 0.35, 0.3), -w * 0.115, T, 0.01, 0.012); k.box(mw * 0.74, h * 0.55, 0.006, mat('#9aa5a8', 0.12, 0.4), -w * 0.115 - mw * 0.09, T + h * 0.08, d / 2 - 0.013);
+    k.box(w * 0.2, T, d - 0.02, m, w * 0.39, h * 0.5);
+  },
+  prateleira: (k, { w, d, h }, c) => { k.box(w, h, d, mat(c, 0.6)); },
+
+  'cama-casal': (k, i, c) => bed(k, i, c, 2),
+  'cama-solteiro': (k, i, c) => bed(k, i, c, 1),
+  berco: (k, { w, d, h }, c) => {
+    const m = mat(c, 0.6); for (const s of [-1, 1]) k.soft(0.04, h, d, m, s * (w / 2 - 0.02), 0, 0, 0.018);
+    const sh = h * 0.85;
+    for (const s of [-1, 1]) { k.box(w - 0.08, 0.04, 0.03, m, 0, sh - 0.04, s * (d / 2 - 0.02)); k.box(w - 0.08, 0.05, 0.03, m, 0, 0.25, s * (d / 2 - 0.02)); for (let x = -w / 2 + 0.11; x < w / 2 - 0.06; x += 0.085) k.box(0.02, sh - 0.3, 0.015, m, x, 0.28, s * (d / 2 - 0.02)); }
+    k.soft(w - 0.1, 0.12, d - 0.08, mat('#f7f3e8', 0.95), 0, 0.32, 0, 0.04); k.soft(0.2, 0.06, d * 0.55, mat('#cfdcc9', 0.95), -w / 2 + 0.2, 0.43, 0, 0.028);
+  },
+  'criado-mudo': (k, { w, d, h }, c) => { k.box(w, h, d - 0.02, mat(c), 0, 0, -0.01); k.fronts(w, h - 0.04, d / 2 - 0.02, 1, 2, mat(c), 0.01, 0, 'barra'); },
+  'guarda-roupa': (k, { w, d, h }, c) => {
+    k.box(w, h, d - 0.05, mat(shade(c, 0.94)), 0, 0, -0.025); const n = Math.max(2, Math.round(w / 1.0)), cw = w / n;
+    for (let i = 0; i < n; i++) {
+      const x = -w / 2 + cw * (i + 0.5), z = d / 2 - (i % 2 ? 0.012 : 0.034);
+      if (i === n - 1) { k.box(cw - 0.01, h - 0.08, 0.02, mat('#2c2723', 0.5), x, 0.04, z); k.box(cw - 0.09, h - 0.16, 0.004, mat('#cfd9dc', 0.06, 0.85), x, 0.08, z + 0.011); }
+      else { k.box(cw + 0.02, h - 0.08, 0.02, mat(c, 0.4), x, 0.04, z); for (const f of [0.36, 0.7]) k.box(cw + 0.02, 0.012, 0.004, mat('#9b9892', 0.4, 0.4), x, h * f, z + 0.011); }
+    }
+    for (const y of [0, h - 0.04]) k.box(w, 0.04, 0.05, mat('#b9b6b0', 0.4, 0.4), 0, y, d / 2 - 0.025);
+  },
+  comoda: (k, { w, d, h }, c) => { k.box(w, h, d - 0.02, mat(c), 0, 0, -0.01); k.fronts(w, h - 0.05, d / 2 - 0.02, w > 1 ? 2 : 1, 4, mat(c), 0.02, 0, 'barra'); },
+
+  'vaso-sanitario': (k, { w, d, h }, c) => {
+    const m = mat(c, 0.2); k.soft(w, h - 0.4, 0.17, m, 0, 0.4, -d / 2 + 0.085, 0.03); k.cyl(w * 0.28, 0.36, m, 0, 0, 0, w * 0.36);
+    const b = k.cyl(0.5, 0.08, m, 0, 0.33, 0.07); b.scale.set(w, 1, d * 0.72); const s = k.cyl(0.5, 0.025, mat('#ffffff', 0.25), 0, 0.41, 0.07); s.scale.set(w * 0.98, 1, d * 0.7);
+  },
+  lavatorio: (k, { w, d, h }, c) => { k.cyl(0.08, h - 0.16, mat(c, 0.2), 0, 0, -d / 2 + 0.14, 0.1); basin(k, w, d, 0.16, h, c); },
+  espelheira: (k, { w, d, h }, c) => { k.box(w, h, d - 0.01, mat(c), 0, 0, -0.005); k.box(w * 0.72, h - 0.04, 0.006, mat('#d3dee0', 0.05, 0.9), w * 0.12, 0.02, d / 2 - 0.006); k.box(w + 0.02, 0.015, d, mat(c)); },
+  box: (k, { w, d, h }, c) => {
+    const m = mat(c, 0.4, 0.3), f = 0.03; for (const x of [-w / 2 + f / 2, 0, w / 2 - f / 2]) k.box(f, h, d, m, x); k.box(w, f, d, m); k.box(w, f, d, m, 0, h - f);
+    const g = k.box(w - f, h - f, 0.008, darkGlass, 0, f / 2); g.castShadow = false; k.ball(0.02, m, 0.08, 1.0, d / 2 + 0.02);
+  },
+  chuveiro: (k, { w, d, h }, c) => { const m = mat(c, 0.25, 0.7); k.box(0.03, 0.03, d - w / 2, m, 0, h - 0.03, -w / 4); k.box(w, 0.025, w, m, 0, 0, d / 2 - w / 2); k.box(w - 0.04, 0.004, w - 0.04, mat('#3a3d40'), 0, -0.002, d / 2 - w / 2); },
+
+  'ventilador-teto': (k, { w, h }, c) => { const m = mat(c, 0.5); k.cyl(0.07, 0.05, m, 0, h - 0.05, 0, 0.055); k.cyl(0.015, h - 0.15, m, 0, 0.1); k.cyl(0.1, 0.1, m, 0, 0.02, 0, 0.08); k.ball(0.09, mat('#fff6df', 0.6, 0, '#ffe6b0'), 0, 0.02, 0, 1, 0.5, 1); rotor(k, w / 2, 3, mat(shade(c, 0.92), 0.6), [0, 0.07, 0], 'y', 0.13); },
+  'ventilador-parede': (k, { w, d, h }, c) => { k.box(0.12, 0.18, 0.04, mat(c), 0, 0, -d / 2 + 0.02); const a = k.box(0.035, h * 0.45, 0.035, mat(c), 0, 0.08, -d / 2 + 0.07); a.rotation.x = 0.3; fanHead(k, Math.min(w, h) / 2 - 0.01, h - Math.min(w, h) / 2, d / 2 - 0.1, c); },
+  'ventilador-coluna': (k, { w, h }, c) => { k.cyl(w * 0.45, 0.03, mat(c)); k.cyl(0.016, h - w / 2 - 0.03, mat(c), 0, 0.03, -0.04); fanHead(k, w / 2 - 0.01, h - w / 2, 0, c); },
+  'ventilador-torre': (k, { w, h }, c) => { k.cyl(w / 2, 0.03, mat(c)); k.cyl(w * 0.3, h - 0.03, mat(c, 0.5), 0, 0.03); for (let y = 0.2; y < h - 0.15; y += 0.03) k.box(w * 0.34, 0.01, 0.01, mat('#777b80'), 0, y, w * 0.28); },
+  circulador: (k, { w, d, h }, c) => { k.box(w * 0.7, 0.03, d * 0.7, mat(c)); for (const s of [-1, 1]) k.box(0.025, h * 0.55, 0.04, mat(c), s * w * 0.46, 0.02); fanHead(k, Math.min(w, h) / 2 - 0.02, h - Math.min(w, h) / 2 + 0.01, 0, c); },
+  climatizador: (k, { w, d, h }, c) => { k.soft(w, h - 0.06, d, mat(c, 0.5), 0, 0.06, 0, 0.03); k.box(w * 0.8, h * 0.26, 0.01, mat('#50585d'), 0, h * 0.62, d / 2); for (let i = 0; i < 6; i++) k.box(w * 0.78, 0.008, 0.014, mat('#c8ced1'), 0, h * (0.65 + i * 0.038), d / 2 + 0.004); k.box(w * 0.5, 0.14, 0.008, mat('#9fc7d4', 0.2), 0, 0.14, d / 2); for (const s of [-1, 1]) k.ball(0.03, mat(DARK), s * w * 0.38, 0.03, 0); },
+  desumidificador: (k, { w, d, h }, c) => { k.soft(w, h, d, mat(c, 0.5), 0, 0, 0, 0.03); for (let i = 0; i < 5; i++) k.box(w * 0.7, 0.01, 0.01, mat('#9aa2a6'), 0, h * (0.6 + i * 0.06), d / 2); k.box(w * 0.5, 0.08, 0.008, mat('#9fc7d4', 0.2), 0, 0.08, d / 2); },
+  'sob-medida': (k, { w, d, h }, c) => { k.soft(w, h, d, mat(c, 0.7), 0, 0, 0, 0.012); },
+};
+
+function sofa(k: Kit, w: number, d: number, h: number, c: string, chaise: 0 | 1) {
+  const m = mat(c, 0.95), m2 = mat(shade(c, 1.1), 0.95), P = chaiseParts(w, d), { arm, inner: iw, n } = P, seat = chaise ? P.seat : d, zb = -d / 2;
+  k.soft(w, 0.26, seat, m, 0, 0.06, zb + seat / 2, 0.04);
+  k.soft(w, h - 0.1, 0.2, m, 0, 0.1, zb + 0.1, 0.07);
+  for (const s of [-1, 1]) k.soft(arm, 0.54, seat, m, s * (w / 2 - arm / 2), 0.06, zb + seat / 2, 0.06);
+  // A chaise fica no lado +x do móvel.
+  if (chaise) k.soft(P.chaise, 0.26, d, m, (w - P.chaise) / 2, 0.06, 0, 0.05);
+  for (let i = 0; i < n; i++) {
+    const x = -iw / 2 + (iw / n) * (i + 0.5), deep = chaise && i === n - 1, len = (deep ? d : seat) - 0.22;
+    k.soft(iw / n - 0.01, 0.15, len, m2, x, 0.31, zb + 0.2 + len / 2, 0.05);
+    const b = k.soft(iw / n - 0.02, 0.4, 0.17, m2, x, 0.44, zb + 0.27, 0.07); b.rotation.x = -0.14;
+  }
+  for (const x of [-1, 1]) k.box(0.05, 0.06, 0.05, mat(DARK), x * (w / 2 - 0.08), 0, zb + 0.08);
+}
+function shelf(k: Kit, w: number, d: number, h: number, c: string, n: number, stuff: boolean) {
+  const m = mat(c, 0.6), T = 0.022; for (const s of [-1, 1]) k.box(T, h, d, m, s * (w / 2 - T / 2)); k.box(w, h, 0.008, m, 0, 0, -d / 2 + 0.004);
+  for (let i = 0; i <= n; i++) k.box(w - 2 * T, T, d, m, 0, (i / n) * (h - T));
+  const pal = ['#3f6b66', '#c46a4a', '#e0b65c', '#44546e', '#e9e3d6', '#8a4b5c'];
+  if (stuff) for (let i = 0; i < n; i++) { let x = -w / 2 + 0.06; const gap = h / n - 0.05; for (let b = 0; b < 40 && x < w * (i % 2 ? 0.36 : 0.12); b++) { const t = 0.02 + ((b * 7 + i * 3) % 4) * 0.008; k.box(t, gap * (0.62 + ((b * 5 + i) % 4) * 0.08), d * 0.65, mat(pal[(b + i * 2) % 6], 0.9), x, (i / n) * (h - T) + T, -0.01); x += t + 0.002; } }
+}
+function burners(k: Kit, w: number, d: number, y: number) {
+  k.box(w, 0.012, d, mat('#101114', 0.12), 0, y);
+  for (const a of [-1, 1]) for (const b of [-1, 1]) { k.cyl(0.045, 0.015, mat('#3b3d41'), a * w * 0.27, y + 0.012, b * d * 0.25); const t = k.add(new THREE.TorusGeometry(0.075, 0.006, 6, 20), mat('#25272a'), a * w * 0.27, y + 0.035, b * d * 0.25); t.rotation.x = Math.PI / 2; }
+}
+function oven(k: Kit, w: number, h: number, y: number, z: number) { k.box(w, h, 0.02, mat('#2a2c30', 0.35, 0.3), 0, y, z + 0.01); k.box(w * 0.82, h * 0.55, 0.006, mat(BLACK, 0.1), 0, y + h * 0.14, z + 0.022); k.box(w * 0.8, 0.02, 0.03, mat(INOX, 0.25, 0.7), 0, y + h * 0.8, z + 0.035); }
+function basin(k: Kit, w: number, d: number, deep: number, h: number, c: string) {
+  const m = mat(c, 0.2), T = 0.04; k.box(w, deep * 0.4, d, m, 0, h - deep); for (const s of [-1, 1]) { k.box(T, deep * 0.65, d, m, s * (w / 2 - T / 2), h - deep * 0.65); }
+  k.box(w, deep * 0.65, T, m, 0, h - deep * 0.65, d / 2 - T / 2); k.box(w, deep * 0.65, 0.1, m, 0, h - deep * 0.65, -d / 2 + 0.05);
+  k.cyl(0.012, 0.12, mat(INOX, 0.25, 0.7), 0, h, -d / 2 + 0.05); k.box(0.02, 0.02, 0.12, mat(INOX, 0.25, 0.7), 0, h + 0.11, -d / 2 + 0.1);
+}
+
+export function buildItem(i: Item): THREE.Group {
+  const k = new Kit();
+  B[i.type](k, i, i.color);
+  return k.g;
+}
+/** Libera as geometrias criadas para um móvel (materiais são compartilhados). */
+export const disposeItem = (g: THREE.Object3D) => g.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });

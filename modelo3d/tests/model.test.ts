@@ -1,0 +1,153 @@
+import { describe, expect, it } from 'vitest';
+import { CEILING, CLADDINGS, ROOMS, SLABS, WALLS, roomAt } from '../src/data/apartment';
+import { CURRENT_ITEMS, type Item } from '../src/data/currentLayout';
+import { CATALOG, typeOf } from '../src/data/catalog';
+import { CEILING_LIGHTS, POINTS } from '../src/data/utilities';
+import { SITE } from '../src/data/site';
+import { DOORS, SOLIDS, WALKER_RADIUS, hitsWall, isFree, itemsOverlap, resolve, snap, walkSolids, warnings } from '../src/editor/rules';
+import { exportLayout, importLayout } from '../src/editor/layoutFile';
+import { sunDay, sunPosition, sunVector } from '../src/sun/sun';
+
+const make = (type: keyof typeof CATALOG, x = 3, z = 2, e: Partial<Item> = {}): Item => {
+  const t = typeOf(type);
+  return { id: 'novo', type, x, z, y: t.y ?? 0, rot: 0, w: t.w, d: t.d, h: t.h, color: t.color, ...e };
+};
+
+describe('planta', () => {
+  it.each(ROOMS.map((r) => [r.label, r] as const))('%s bate com a cota impressa (3 cm)', (_, r) => {
+    expect(Math.abs(r.rect.x1 - r.rect.x0 - r.nominal.w)).toBeLessThanOrEqual(0.0301);
+    expect(Math.abs(r.rect.z1 - r.rect.z0 - r.nominal.d)).toBeLessThanOrEqual(0.0301);
+  });
+  it('vãos ficam dentro das paredes', () => {
+    for (const { wall: w, o } of DOORS) {
+      const [a, b] = w.axis === 'x' ? [w.x0, w.x1] : [w.z0, w.z1];
+      expect(o.a).toBeGreaterThanOrEqual(a); expect(o.b).toBeLessThanOrEqual(b); expect(o.y1).toBeLessThan(CEILING);
+    }
+  });
+  it('nenhuma parede invade cômodo, exceto shafts e a parede da porta do dormitório 1', () => {
+    for (const w of WALLS) {
+      if (w.kind === 'shaft' || w.id === 'entrada-dorm1') continue;
+      for (const r of ROOMS) {
+        const ix = Math.min(w.x1, r.rect.x1) - Math.max(w.x0, r.rect.x0), iz = Math.min(w.z1, r.rect.z1) - Math.max(w.z0, r.rect.z0);
+        expect(ix > 0.001 && iz > 0.001, `${w.id} x ${r.id}`).toBe(false);
+      }
+    }
+  });
+  it('laje cobre todos os cômodos', () => {
+    for (const r of ROOMS) expect(SLABS.some((s) => r.spot.x > s.x0 && r.spot.x < s.x1 && r.spot.z > s.z0 && r.spot.z < s.z1), r.id).toBe(true);
+  });
+  it('área privativa com paredes fica perto de 42 m²', () => {
+    const area = SLABS.reduce((s, r) => s + (r.x1 - r.x0) * (r.z1 - r.z0), 0);
+    expect(area).toBeGreaterThan(39); expect(area).toBeLessThan(45);
+  });
+  it('revestimentos citam paredes existentes', () => {
+    for (const c of CLADDINGS) expect(WALLS.some((w) => w.id === c.wall)).toBe(true);
+  });
+  it('tomadas e interruptores estão encostados em parede', () => {
+    for (const p of POINTS.filter((p) => ['tomada10', 'tomada20', 'interruptor', 'interfone', 'quadro'].includes(p.kind))) {
+      const near = SOLIDS.some((b) => p.x > b.x0 - 0.03 && p.x < b.x1 + 0.03 && p.z > b.z0 - 0.03 && p.z < b.z1 + 0.03);
+      expect(near, `${p.label} ${p.x},${p.z}`).toBe(true);
+    }
+    for (const l of CEILING_LIGHTS) expect(roomAt(l.x, l.z)?.id).toBe(l.room);
+  });
+});
+
+describe('móveis atuais', () => {
+  it.each(CURRENT_ITEMS.map((i) => [i.name ?? typeOf(i.type).label, i] as const))('%s sem conflito', (_, i) => {
+    expect(hitsWall(i)).toBe(false);
+    expect(warnings(i, CURRENT_ITEMS)).toEqual([]);
+  });
+  it('dá para caminhar da entrada a todos os cômodos', () => {
+    const solids = walkSolids(CURRENT_ITEMS, () => true);
+    const g = 0.04, key = (a: number, b: number) => `${a},${b}`;
+    const start: [number, number] = [Math.round(2.1 / g), Math.round(3.3 / g)];
+    const seen = new Set([key(...start)]), queue = [start], reached = new Set<string>();
+    expect(isFree(start[0] * g, start[1] * g, solids)).toBe(true);
+    while (queue.length) {
+      const [a, b] = queue.shift()!;
+      const room = roomAt(a * g, b * g); if (room) reached.add(room.id);
+      for (const [p, q] of [[a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]] as [number, number][]) {
+        if (seen.has(key(p, q)) || p * g < -1 || p * g > 10 || q * g < -2 || q * g > 5) continue;
+        seen.add(key(p, q));
+        if (isFree(p * g, q * g, solids)) queue.push([p, q]);
+      }
+    }
+    expect([...reached].sort()).toEqual(ROOMS.map((r) => r.id).sort());
+    expect(reached.size).toBe(7);
+  });
+  it('portas fechadas e paredes seguram quem caminha', () => {
+    const solids = walkSolids([], () => false);
+    let [x, z] = [5.2, 0.5];
+    for (let k = 0; k < 400; k++) [x, z] = resolve(x, z + 0.03, solids);
+    expect(z).toBeLessThanOrEqual(1.7 - WALKER_RADIUS + 0.01);
+  });
+});
+
+describe('editor', () => {
+  it('detecta sobreposição, parede e porta bloqueada', () => {
+    expect(itemsOverlap(make('rack', 3, 2), { ...make('sofa', 3.2, 2), id: 'b' })).toBe(true);
+    expect(itemsOverlap(make('cadeira', 3, 2), { ...make('mesa-jantar', 3, 2.3), id: 'b' })).toBe(false);
+    expect(hitsWall(make('rack', 4.1, 1))).toBe(true);
+    expect(warnings(make('rack', 5.2, 1.4), []).join()).toContain('Porta do dormitório 2');
+  });
+  it('canto vazio do sofá em L não conta como ocupado', () => {
+    const sofa = { ...make('sofa-chaise', 0, 0, { w: 2, d: 1.4 }), id: 's' };
+    expect(itemsOverlap(sofa, make('criado-mudo', -0.75, 0.5))).toBe(false);
+    expect(itemsOverlap(sofa, make('criado-mudo', 0.75, 0.5))).toBe(true);
+    expect(itemsOverlap({ ...sofa, rot: 90 }, make('criado-mudo', 0.5, 0.75))).toBe(false);
+    expect(itemsOverlap({ ...sofa, rot: 90 }, make('criado-mudo', 0.5, -0.75))).toBe(true);
+  });
+  it('item de parede gira e encosta na parede mais próxima', () => {
+    const tv = snap(make('tv-parede'), 4.0, 1.0, []);
+    expect(tv.rot).toBe(-90); expect(tv.x).toBeCloseTo(4.045 - 0.037, 3); expect(hitsWall(tv)).toBe(false);
+    const c = snap(make('cortina-blackout'), 7.7, 0.1, []);
+    expect(c.rot).toBe(0); expect(c.z).toBeCloseTo(0.052, 3);
+  });
+  it('ventilador de teto vai para um ponto de luz e avisa altura das pás', () => {
+    const f = snap(make('ventilador-teto'), 7.5, 1.5, []);
+    expect([f.x, f.z]).toEqual([7.75, 1.27]); expect(f.y + f.h).toBeCloseTo(CEILING);
+    expect(warnings(f, []).join()).toContain('Pás a 2,20 m');
+  });
+  it('TV apoia no rack', () => {
+    const rack = { ...make('rack', 3, 1), id: 'r' };
+    expect(snap(make('tv'), 3, 1, [rack]).y).toBeCloseTo(0.5);
+  });
+  it('não há ar-condicionado, película nem persiana externa', () => {
+    const labels = Object.values(CATALOG).map((t) => t.label.toLowerCase()).join('|');
+    expect(labels).not.toMatch(/condicionado|split|película|externa/);
+  });
+  it('exportar e importar devolve o mesmo layout', () => {
+    expect(importLayout(exportLayout('Atual', CURRENT_ITEMS))).toEqual({ name: 'Atual', items: CURRENT_ITEMS });
+  });
+  it('recusa arquivo inválido', () => {
+    expect(() => importLayout('x')).toThrow(); expect(() => importLayout('{"items":[]}')).toThrow();
+    expect(() => importLayout(exportLayout('a', [{ ...CURRENT_ITEMS[0], w: -1 }]))).toThrow();
+  });
+});
+
+describe('sol', () => {
+  const hour = (h: number, m: number) => h + m / 60;
+  it('nascer e pôr em 19/12/2026 batem com o Shadowmap (5:17 e 18:52)', () => {
+    const d = sunDay({ y: 2026, m: 12, d: 19 }, SITE, SITE.facadeAzimuth);
+    expect(Math.abs(d.rise - hour(5, 17))).toBeLessThan(3 / 60);
+    expect(Math.abs(d.set - hour(18, 52))).toBeLessThan(3 / 60);
+  });
+  it('altura máxima nos solstícios segue latitude e declinação', () => {
+    const max = (m: number) => Math.max(...Array.from({ length: 24 * 30 }, (_, k) => sunPosition({ y: 2026, m, d: 21 }, k / 30, SITE).altitude));
+    expect(max(12)).toBeCloseTo(90 - (23.66 - 23.44), 0);
+    expect(max(6)).toBeCloseTo(90 - (23.66 + 23.44), 0);
+  });
+  it('nasce a leste e se põe a oeste', () => {
+    expect(sunPosition({ y: 2026, m: 3, d: 20 }, 6.3, SITE).azimuth).toBeCloseTo(90, -1);
+    expect(sunPosition({ y: 2026, m: 3, d: 20 }, 18, SITE).azimuth).toBeCloseTo(270, -1);
+  });
+  it('fachada sudeste recebe sol de manhã, não à tarde', () => {
+    for (const m of [6, 12]) {
+      const { facade } = sunDay({ y: 2026, m, d: 21 }, SITE, 140);
+      expect(facade.length).toBeGreaterThan(0);
+      expect(facade[0][0]).toBeLessThan(8);
+    }
+    const v = sunVector(sunPosition({ y: 2026, m: 12, d: 21 }, 15, SITE), 140);
+    expect(v[2]).toBeGreaterThan(0);
+  });
+});

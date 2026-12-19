@@ -1,0 +1,294 @@
+/** Cena, câmeras, iluminação e edição. A interface fica em ui/. */
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { ROOMS, WALLS, roomAt } from './data/apartment';
+import { CATALOG, typeOf, type TypeId } from './data/catalog';
+import type { Item } from './data/currentLayout';
+import { SITE } from './data/site';
+import { corners, hitsWall, itemsOverlap, riders, snap, walkSolids, warnings, type Pt } from './editor/rules';
+import { Store, newId } from './editor/store';
+import { Walk } from './modes/walk';
+import { Exterior } from './scene/exterior';
+import { buildItem, disposeItem } from './scene/furniture';
+import { House, setGhost } from './scene/house';
+import { Overlays } from './scene/overlays';
+import { sunPosition, sunVector, type SunPosition } from './sun/sun';
+
+export type Mode = 'topo' | 'caminhar';
+export type WallMode = 'altas' | 'auto' | 'baixas';
+interface View { group: THREE.Group; item: Item; hidden: boolean; spins: THREE.Object3D[] }
+
+export class App {
+  scene = new THREE.Scene();
+  renderer: THREE.WebGLRenderer;
+  labels = new CSS2DRenderer();
+  store = new Store();
+  house = new House();
+  outside = new Exterior();
+  layers = new Overlays();
+  mode: Mode = 'topo';
+  wallMode: WallMode = 'auto';
+  showItems = true; measuring = false; lights: 'auto' | 'on' | 'off' = 'auto';
+  facade = SITE.facadeAzimuth;
+  date = { y: 2026, m: 12, d: 21 }; hour = 8; playing = false;
+  sun: SunPosition = { azimuth: 0, altitude: 0 };
+  topCam = new THREE.PerspectiveCamera(34, 1, 0.1, 400);
+  walkCam = new THREE.PerspectiveCamera(72, 1, 0.04, 4000);
+  orbit: OrbitControls;
+  walk = new Walk(this.walkCam);
+  onSun = () => {}; onMode = () => {}; onTip: (t: string | null, x: number, y: number) => void = () => {}; onFrame = () => {};
+
+  private views = new Map<string, View>();
+  private sunLight = new THREE.DirectionalLight('#fff2dc', 3);
+  private hemi = new THREE.HemisphereLight('#eef4ff', '#d6c8b6', 1);
+  private ambient = new THREE.AmbientLight('#fff8ee', 0);
+  private fill = new THREE.DirectionalLight('#ffffff', 0.5);
+  private items = new THREE.Group();
+  private outline = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#12a594', depthTest: false, transparent: true, toneMapped: false }));
+  private ray = new THREE.Raycaster();
+  private solids: Pt[][] = [];
+  private last = performance.now();
+  private drag: { item: Item; riders: Item[]; plane: THREE.Plane; dx: number; dz: number; moved: boolean; result: Item[] } | null = null;
+
+  constructor(public host: HTMLElement) {
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    const r = this.renderer;
+    r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false;
+    r.toneMapping = THREE.NeutralToneMapping;
+    this.labels.domElement.className = 'labels'; host.append(r.domElement, this.labels.domElement);
+    r.domElement.tabIndex = 0; r.domElement.setAttribute('aria-label', 'Modelo 3D do apartamento');
+
+    const pm = new THREE.PMREMGenerator(r); this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose();
+    const s = this.sunLight; s.castShadow = true; s.shadow.mapSize.set(4096, 4096); s.shadow.bias = -0.0004; s.shadow.normalBias = 0.012; s.shadow.radius = 2;
+    Object.assign(s.shadow.camera, { left: -6.5, right: 6.5, top: 6.5, bottom: -6.5, near: 1, far: 50 });
+    s.target.position.set(4.4, 1, 1.5); this.fill.position.set(3, 10, 9);
+    this.outline.renderOrder = 40; this.outline.visible = false;
+    this.scene.add(s, s.target, this.hemi, this.ambient, this.fill, this.house.group, this.items, this.outside.group, this.layers.labels, this.layers.electric, this.layers.hydraulic, this.layers.tape, this.outline);
+
+    this.topCam.position.set(7.9, 13.4, 9.6);
+    this.orbit = new OrbitControls(this.topCam, r.domElement);
+    Object.assign(this.orbit, { enableDamping: true, dampingFactor: 0.12, minDistance: 2.5, maxDistance: 28, maxPolarAngle: 1.35, screenSpacePanning: false });
+    this.orbit.target.set(4.4, 0, 1.6);
+    this.orbit.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
+
+    this.store.on(() => this.sync()); this.sync();
+    this.bindPointer(); this.setSun(); this.setMode('topo');
+    new ResizeObserver(() => this.resize()).observe(host); this.resize(); this.homeView();
+    r.setAnimationLoop(() => this.frame());
+  }
+  get cam() { return this.mode === 'topo' ? this.topCam : this.walkCam; }
+  dirty() { this.renderer.shadowMap.needsUpdate = true; }
+
+  // ---------- Móveis ----------
+  private view(i: Item): View {
+    const group = buildItem(i); group.userData.item = i.id; const spins: THREE.Object3D[] = [];
+    group.traverse((o) => { if (o.userData.spin) spins.push(o); });
+    const v = { group, item: i, hidden: false, spins }; this.place(v, i); this.items.add(group); return v;
+  }
+  private place(v: View, i: Item) { v.item = i; v.group.position.set(i.x, i.y, i.z); v.group.rotation.y = (i.rot * Math.PI) / 180; }
+  sync() {
+    const seen = new Set<string>();
+    for (const i of this.store.items) {
+      seen.add(i.id); const v = this.views.get(i.id), o = v?.item;
+      if (v && o && o.type === i.type && o.w === i.w && o.d === i.d && o.h === i.h && o.color === i.color) { if (o !== i) this.place(v, i); }
+      else { if (v) { this.items.remove(v.group); disposeItem(v.group); } this.views.set(i.id, this.view(i)); }
+    }
+    for (const [id, v] of this.views) if (!seen.has(id)) { this.items.remove(v.group); disposeItem(v.group); this.views.delete(id); }
+    this.house.setFans(new Set(this.store.items.filter((i) => i.type === 'ventilador-teto').map((i) => `${i.x},${i.z}`)));
+    this.refreshSolids(); this.refreshHidden(); this.refreshOutline(); this.dirty();
+  }
+  refreshSolids() { this.solids = walkSolids(this.showItems ? this.store.items : [], this.house.isOpen); }
+  /** Itens presos a paredes rebaixadas somem da imagem, como no The Sims. */
+  private refreshHidden() {
+    for (const v of this.views.values()) {
+      let hide = false;
+      if (this.mode === 'topo' && typeOf(v.item.type).mount === 'parede' && v.item.id !== this.store.selected) {
+        const a = (v.item.rot * Math.PI) / 180, b = v.item.d / 2 + 0.04, x = v.item.x - Math.sin(a) * b, z = v.item.z - Math.cos(a) * b;
+        const w = WALLS.find((w) => x > w.x0 && x < w.x1 && z > w.z0 && z < w.z1); hide = !!w && this.house.isLowered(w.id);
+      }
+      if (hide !== v.hidden) { v.hidden = hide; setGhost(v.group, hide); }
+    }
+    this.items.visible = this.showItems;
+  }
+  private refreshOutline(i: Item | null = this.store.current) {
+    this.outline.visible = !!i && this.mode === 'topo' && this.showItems; if (!i) return;
+    const bad = warnings(i, this.drag ? this.drag.result : this.store.items).length > 0;
+    (this.outline.material as THREE.LineBasicMaterial).color.set(bad ? '#e4572e' : '#12a594');
+    const e = 0.012, c = corners({ ...i, w: i.w + 2 * e, d: i.d + 2 * e }), p: number[] = [], y0 = i.y + 0.006, y1 = i.y + i.h + e;
+    for (let k = 0; k < 4; k++) { const a = c[k], b = c[(k + 1) % 4]; p.push(a[0], y0, a[1], b[0], y0, b[1], a[0], y1, a[1], b[0], y1, b[1], a[0], y0, a[1], a[0], y1, a[1]); }
+    this.outline.geometry.dispose(); this.outline.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); this.outline.frustumCulled = false;
+  }
+
+  /** Cria um item do catálogo no espaço livre mais próximo do centro da vista. */
+  addType(type: TypeId): Item {
+    const t = typeOf(type), all = this.store.items;
+    const from = this.mode === 'topo' ? this.orbit.target : new THREE.Vector3(this.walk.x - Math.sin(this.walk.yaw) * 1.2, 0, this.walk.z - Math.cos(this.walk.yaw) * 1.2);
+    const near = ROOMS.find((r) => r === roomAt(from.x, from.z)) ?? ROOMS.reduce((a, b) => (Math.hypot(a.spot.x - from.x, a.spot.z - from.z) < Math.hypot(b.spot.x - from.x, b.spot.z - from.z) ? a : b));
+    const base: Item = { id: newId(), type, x: near.spot.x, z: near.spot.z, y: t.y ?? 0, rot: 0, w: t.w, d: t.d, h: t.h, color: t.color };
+    const cand: Pt[] = [];
+    for (const r of [near, ...ROOMS.filter((r) => r !== near)]) { const c: Pt[] = []; for (let x = r.rect.x0 + 0.05; x < r.rect.x1; x += 0.15) for (let z = r.rect.z0 + 0.05; z < r.rect.z1; z += 0.15) c.push([x, z]); c.sort((a, b) => Math.hypot(a[0] - from.x, a[1] - from.z) - Math.hypot(b[0] - from.x, b[1] - from.z)); cand.push(...c); }
+    let best = snap(base, near.spot.x, near.spot.z, all), found = false;
+    for (const [x, z] of cand) {
+      for (const rot of t.mount === 'piso' || t.mount === 'apoio' ? [0, 90] : [0]) {
+        const i = snap({ ...base, rot }, x, z, all);
+        if (!hitsWall(i) && !all.some((o) => itemsOverlap(i, o))) { best = i; found = true; break; }
+      }
+      if (found) break;
+    }
+    this.store.add(best); return best;
+  }
+  duplicate() { const i = this.store.current; if (i) { const c = { ...i, id: newId() }; this.store.add(snap(c, i.x + 0.2, i.z + 0.2, this.store.items)); } }
+  rotate(deg: number) {
+    const i = this.store.current; if (!i || typeOf(i.type).mount === 'teto') return;
+    const set = new Map([i, ...riders(i, this.store.items)].map((o) => [o.id, o])), a = (deg * Math.PI) / 180;
+    this.store.commit(this.store.items.map((o) => {
+      if (!set.has(o.id)) return o; const dx = o.x - i.x, dz = o.z - i.z, c = Math.cos(a), s = Math.sin(a);
+      return { ...o, x: i.x + dx * c + dz * s, z: i.z - dx * s + dz * c, rot: ((((o.rot + deg) % 360) + 540) % 360) - 180 };
+    }));
+  }
+  nudge(dx: number, dz: number) { const i = this.store.current; if (i && typeOf(i.type).mount !== 'teto') { const ids = new Set([i.id, ...riders(i, this.store.items).map((r) => r.id)]); this.store.commit(this.store.items.map((o) => (ids.has(o.id) ? { ...o, x: o.x + dx, z: o.z + dz } : o))); } }
+  /** Muda medidas mantendo o item encostado na parede, quando preso a ela. */
+  resize3(p: Partial<Pick<Item, 'w' | 'd' | 'h' | 'y'>>) {
+    const i = this.store.current; if (!i) return; let n: Item = { ...i, ...p, estimated: undefined }; delete n.estimated;
+    const m = typeOf(i.type).mount, a = (i.rot * Math.PI) / 180;
+    if (m === 'teto') n = snap(n, n.x, n.z, []);
+    else if (p.d && m !== 'apoio') { const k = (p.d - i.d) / 2; n.x += Math.sin(a) * k; n.z += Math.cos(a) * k; }
+    const up = new Set(riders(i, this.store.items).map((r) => r.id));
+    this.store.commit(this.store.items.map((o) => (o.id === i.id ? n : up.has(o.id) ? { ...o, y: n.y + n.h } : o)));
+  }
+
+  // ---------- Sol ----------
+  setSun() {
+    this.sun = sunPosition(this.date, this.hour, SITE); const v = new THREE.Vector3(...sunVector(this.sun, this.facade)), a = this.sun.altitude;
+    const k = THREE.MathUtils.smoothstep(a, -1, 14), day = THREE.MathUtils.smoothstep(a, -9, 12), top = this.mode === 'topo';
+    this.sunLight.position.copy(this.sunLight.target.position).addScaledVector(v, 22); this.sunLight.intensity = a > -0.8 ? 0.4 + 4.2 * k : 0;
+    this.sunLight.color.set('#ff9d5c').lerp(new THREE.Color('#fff3e0'), THREE.MathUtils.smoothstep(a, 0, 24));
+    const lit = this.lights === 'on' || (this.lights === 'auto' && a < 1);
+    this.hemi.intensity = (top ? 0.75 : 0.22) + day * (top ? 0.6 : 0.95); this.hemi.color.set('#8ea2d0').lerp(new THREE.Color('#f1f6ff'), day);
+    this.ambient.intensity = top ? 0 : 0.1 + day * 0.75;
+    this.fill.intensity = top ? 0.35 + day * 0.35 : 0; this.scene.environmentIntensity = 0.08 + day * 0.3;
+    this.house.setLights(lit); this.outside.setSun(v, a);
+    this.dirty(); this.onSun();
+  }
+
+  // ---------- Modos ----------
+  setMode(m: Mode) {
+    this.mode = m; const top = m === 'topo';
+    this.orbit.enabled = top; this.outside.group.visible = !top; this.house.setCeiling(!top);
+    this.layers.setWalking(!top);
+    this.scene.background = top ? new THREE.Color('#dfe8e4') : null; this.scene.fog = top ? null : this.outside.fog;
+    if (top) document.exitPointerLock?.(); else { this.measuring = false; this.walk.keys.clear(); }
+    this.applyWalls(true); this.refreshOutline(); this.setSun(); this.onMode();
+  }
+  applyWalls(force = false) {
+    const d = this.topCam.position.clone().sub(this.orbit.target), overhead = d.y / d.length() > 0.96; d.y = 0; d.normalize();
+    // Vista quase vertical funciona como planta: todas as paredes baixas.
+    const m = this.mode === 'caminhar' ? 'altas' : this.wallMode === 'auto' && overhead ? 'baixas' : this.wallMode;
+    if (this.house.setWalls(m, d) || force) this.refreshHidden();
+  }
+  goTo(roomId: string) {
+    const r = ROOMS.find((r) => r.id === roomId); if (!r) return;
+    if (this.mode === 'caminhar') { this.walk.x = r.spot.x; this.walk.z = r.spot.z; }
+    else { const d = new THREE.Vector3(0.16, 1, 0.42).setLength(8); this.orbit.target.set((r.rect.x0 + r.rect.x1) / 2, 0, (r.rect.z0 + r.rect.z1) / 2); this.topCam.position.copy(this.orbit.target).add(d); }
+  }
+  topView() { this.fit(0, 17.5, 0.01); }
+  /** Recua a câmera em janelas estreitas para o apartamento caber inteiro. */
+  private fit(x: number, y: number, z: number) { this.orbit.target.set(4.4, 0, 1.6); this.topCam.position.set(x, y, z).multiplyScalar(Math.max(1, 1.62 / this.topCam.aspect)).add(new THREE.Vector3(4.4, 0, 1.6)); }
+  homeView() { this.fit(3.5, 13.4, 8); }
+  toggleDoor(id: string) { if (id === 'porta-entrada' || this.house.doors.has(id)) { this.house.toggleDoor(id); this.refreshSolids(); } }
+  doorNear() {
+    const f = new THREE.Vector3(-Math.sin(this.walk.yaw), 0, -Math.cos(this.walk.yaw)); let best: string | null = null, bd = 1.5;
+    for (const d of this.house.doors.values()) { const v = d.center.clone().setY(0).sub(new THREE.Vector3(this.walk.x, 0, this.walk.z)), l = v.length(); if (l < bd && (l < 0.5 || v.dot(f) / l > 0.3)) { bd = l; best = d.id; } }
+    return best;
+  }
+
+  // ---------- Ponteiro ----------
+  private cast(e: { clientX: number; clientY: number }) {
+    const b = this.renderer.domElement.getBoundingClientRect();
+    this.ray.setFromCamera(new THREE.Vector2(((e.clientX - b.left) / b.width) * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1), this.cam); return this.ray;
+  }
+  private owner(o: THREE.Object3D | null): string | null { for (; o; o = o.parent) if (o.userData.item) return o.userData.item; return null; }
+  private pick(e: PointerEvent | { clientX: number; clientY: number }) {
+    const hits = this.cast(e).intersectObjects([this.house.group, ...(this.showItems ? [this.items] : [])], true)
+      .filter((h) => h.object instanceof THREE.Mesh && !h.object.userData.real && this.shown(h.object));
+    const h = hits[0]; return h ? { point: h.point, item: this.owner(h.object), door: h.object.userData.door as string | undefined, distance: h.distance } : null;
+  }
+  private shown(o: THREE.Object3D | null) { for (; o; o = o.parent) if (!o.visible) return false; return true; }
+
+  private bindPointer() {
+    const el = this.renderer.domElement; let down: { x: number; y: number; id: number; item: string | null; door?: string } | null = null;
+    el.addEventListener('pointerdown', (e) => {
+      el.focus({ preventScroll: true }); if (e.button !== 0) return;
+      const p = this.mode === 'topo' || !document.pointerLockElement ? this.pick(e) : null; down = { x: e.clientX, y: e.clientY, id: e.pointerId, item: p?.item ?? null, door: p?.door };
+      if (this.mode === 'topo' && p?.item && !this.measuring) {
+        const i = this.store.items.find((x) => x.id === p.item)!; this.orbit.enabled = false; el.setPointerCapture(e.pointerId);
+        this.drag = { item: i, riders: riders(i, this.store.items), plane: new THREE.Plane(new THREE.Vector3(0, 1, 0), -p.point.y), dx: i.x - p.point.x, dz: i.z - p.point.z, moved: false, result: this.store.items };
+      }
+    }, true);
+    el.addEventListener('pointermove', (e) => {
+      if (this.mode === 'caminhar') { if (document.pointerLockElement === el) this.walk.look(e.movementX, e.movementY); else if (down) this.walk.look(-e.movementX, -e.movementY, 0.0036); return; }
+      const far = down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4;
+      if (this.drag && (far || this.drag.moved)) {
+        const g = this.drag, p = new THREE.Vector3(); if (!this.cast(e).ray.intersectPlane(g.plane, p)) return;
+        if (!g.moved) { g.moved = true; this.store.select(g.item.id); }
+        const ids = new Set([g.item.id, ...g.riders.map((r) => r.id)]), rest = this.store.items.filter((o) => !ids.has(o.id));
+        const n = snap(g.item, p.x + g.dx, p.z + g.dz, rest); const mx = n.x - g.item.x, mz = n.z - g.item.z;
+        const moved = new Map<string, Item>([[n.id, n], ...g.riders.map((r): [string, Item] => [r.id, { ...r, x: r.x + mx, z: r.z + mz }])]);
+        g.result = this.store.items.map((o) => moved.get(o.id) ?? o); for (const [id, i] of moved) this.place(this.views.get(id)!, i);
+        this.refreshOutline(n); this.dirty(); return;
+      }
+      if (!down) this.hover(e);
+    });
+    const up = (e: PointerEvent) => {
+      const g = this.drag, d = down; down = null; this.drag = null; this.orbit.enabled = this.mode === 'topo';
+      if (g?.moved) { this.store.commit(g.result); return; }
+      if (!d || e.type === 'pointercancel' || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 4) return;
+      if (this.mode === 'caminhar') {
+        if (document.pointerLockElement === el) { const n = this.doorNear(); if (n) this.toggleDoor(n); }
+        else if (d.door) this.toggleDoor(d.door); else void Promise.resolve(el.requestPointerLock?.()).catch(() => {});
+        return;
+      }
+      if (this.measuring) { const p = this.pick(e); if (p) this.layers.measure(p.point); return; }
+      if (d.door) this.toggleDoor(d.door); else this.store.select(d.item);
+    };
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', () => this.onTip(null, 0, 0));
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+  private hover(e: PointerEvent) {
+    const r = this.cast(e), layers = [this.layers.electric, this.layers.hydraulic].filter((l) => l.visible);
+    const h = layers.length ? r.intersectObjects(layers, true).sort((a, b) => b.object.renderOrder - a.object.renderOrder)[0] : undefined;
+    if (h) { this.onTip(h.object.userData.tip, e.clientX, e.clientY); return; }
+    const p = this.pick(e); this.renderer.domElement.style.cursor = this.measuring ? 'crosshair' : p?.item ? 'grab' : p?.door ? 'pointer' : '';
+    const i = p?.item && this.store.items.find((x) => x.id === p.item); this.onTip(i && !this.measuring ? (i.name ?? typeOf(i.type).label) : null, e.clientX, e.clientY);
+  }
+
+  private resize() {
+    const w = this.host.clientWidth || 1, h = this.host.clientHeight || 1; this.renderer.setSize(w, h); this.labels.setSize(w, h);
+    for (const c of [this.topCam, this.walkCam]) { c.aspect = w / h; c.updateProjectionMatrix(); }
+    // Descentraliza a vista do alto para o painel lateral não cobrir o apartamento.
+    this.topCam.setViewOffset(w, h, w > 900 ? -118 : 0, h > 600 ? 34 : 0, w, h);
+  }
+  frame() {
+    const now = performance.now(), dt = Math.min(0.1, (now - this.last) / 1000); this.last = now;
+    if (this.playing) { this.hour = (this.hour + dt * 0.9) % 24; this.setSun(); }
+    if (this.house.update(dt)) this.dirty();
+    for (const v of this.views.values()) for (const s of v.spins) s.rotation[s.userData.spin as 'y' | 'z'] += dt * 7;
+    if (this.mode === 'topo') { this.orbit.update(); const t = this.orbit.target; t.x = THREE.MathUtils.clamp(t.x, -1, 10); t.z = THREE.MathUtils.clamp(t.z, -2, 5); if (this.wallMode === 'auto') this.applyWalls(); }
+    else this.walk.update(dt, this.solids);
+    this.renderer.render(this.scene, this.cam); this.labels.render(this.scene, this.cam); this.onFrame();
+  }
+
+  /** Miniaturas do catálogo, desenhadas com o mesmo código dos móveis. */
+  thumbnails(size = 128): Map<TypeId, string> {
+    const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }), s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(26, 1, 0.1, 50), out = new Map<TypeId, string>();
+    r.setSize(size, size); r.toneMapping = THREE.NeutralToneMapping; const l = new THREE.DirectionalLight('#fff', 2.4); l.position.set(2, 4, 5); s.add(l, new THREE.HemisphereLight('#fff', '#c9bba8', 2.1));
+    for (const id of Object.keys(CATALOG) as TypeId[]) {
+      const t = typeOf(id), g = buildItem({ id, type: id, x: 0, z: 0, y: 0, rot: 0, w: t.w, d: t.d, h: t.h, color: t.color }); s.add(g);
+      const b = new THREE.Sphere(); new THREE.Box3().setFromObject(g).getBoundingSphere(b); const k = b.radius / Math.sin((13 * Math.PI) / 180);
+      cam.position.copy(b.center).add(new THREE.Vector3(0.55, 0.45, 1).normalize().multiplyScalar(k * 0.95)); cam.lookAt(b.center); r.render(s, cam); out.set(id, r.domElement.toDataURL()); s.remove(g); disposeItem(g);
+    }
+    r.dispose(); r.forceContextLoss(); return out;
+  }
+}
