@@ -53,6 +53,8 @@ export const CATALOG = {
   'fogao': t('Fogão de piso', 'Cozinha e serviço', 0.52, 0.6, 0.92, '#e9e9e6'),
   'lava-seca': t('Lava e seca', 'Cozinha e serviço', 0.6, 0.6, 0.85, '#7c8083', 'piso', { table: true }),
   'tanque': t('Tanque', 'Cozinha e serviço', 0.5, 0.45, 0.85, '#f4f4f2'),
+  'balcao-nicho': t('Balcão com nicho e porta', 'Cozinha e serviço', 0.6, 0.55, 0.92, '#f3f2ee', 'piso', { table: true }),
+  'bancada-tanque': t('Bancada com tanque', 'Cozinha e serviço', 0.75, 0.45, 0.92, '#f4f4f2', 'piso', { table: true }),
   'armario-aereo': t('Armário aéreo', 'Cozinha e serviço', 1.2, 0.35, 0.75, '#f3f2ee', 'parede', { y: 1.45 }),
   'nicho-microondas': t('Nicho com micro-ondas', 'Cozinha e serviço', 0.75, 0.38, 0.42, '#f3f2ee', 'parede', { y: 1.45 }),
   'prateleira': t('Prateleira', 'Cozinha e serviço', 0.8, 0.22, 0.04, '#c8975f', 'parede', { y: 1.5 }),

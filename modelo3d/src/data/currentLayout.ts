@@ -30,12 +30,14 @@ export const CURRENT_ITEMS: Item[] = [
   // Cozinha e área de serviço
   put('geladeira', 0.37, 3.68, 90),
   put('bancada-pia', 0.275, 2.7, 90),
-  put('bancada-cooktop', 0.275, 1.775, 90),
-  put('balcao', 0.21, 1.11, 90, { w: 0.68, d: 0.42, name: 'Balcão raso' }),
+  put('bancada-cooktop', 0.275, 1.7, 90, { w: 0.8 }),
+  // A bancada contorna o shaft, por isso a continuação tem duas peças.
+  put('balcao-nicho', 0.37, 1.025, 90, { w: 0.55, d: 0.74, name: 'Continuação da bancada' }),
+  put('bancada-tanque', 0.52, 0.38, 90, { w: 0.74, d: 0.44 }),
   put('nicho-microondas', 0.19, 2.9, 90),
   put('armario-aereo', 0.175, 2.9, 90, { w: 0.75, h: 0.4, y: 1.88, name: 'Armário sobre o micro-ondas' }),
   put('armario-aereo', 0.175, 1.9, 90, { w: 1.24 }),
-  put('lava-seca', 0.62, 0.33, 0),
+  put('lava-seca', 1.13, 0.32, 0),
   put('bancada-apoio', 1.325, 1.4, -90),
   // Estar e jantar
   put('sofa-chaise', 2.345, 1.11, 90, { w: 1.86 }),

@@ -57,6 +57,15 @@ describe('móveis atuais', () => {
     expect(hitsWall(i)).toBe(false);
     expect(warnings(i, CURRENT_ITEMS)).toEqual([]);
   });
+  it('lavanderia: bancada contínua do cooktop à janela, com a máquina à direita', () => {
+    const by = (t: string) => CURRENT_ITEMS.find((i) => i.type === t)!;
+    const [cook, mid, tank, washer] = ['bancada-cooktop', 'balcao-nicho', 'bancada-tanque', 'lava-seca'].map(by);
+    const z0 = (i: Item) => i.z - i.w / 2, z1 = (i: Item) => i.z + i.w / 2, front = (i: Item) => i.x + i.d / 2;
+    expect(z1(mid)).toBeCloseTo(z0(cook)); expect(z1(tank)).toBeCloseTo(z0(mid)); expect(z0(tank)).toBeLessThan(0.05);
+    for (const i of [mid, tank]) expect(i.h).toBe(cook.h);
+    expect(front(mid)).toBeCloseTo(front(tank)); expect(front(mid)).toBeGreaterThan(front(cook) + 0.1);
+    expect(washer.x - washer.w / 2).toBeGreaterThan(front(tank)); expect(washer.z - washer.d / 2).toBeLessThan(0.05);
+  });
   it('dá para caminhar da entrada a todos os cômodos', () => {
     const solids = walkSolids(CURRENT_ITEMS, () => true);
     const g = 0.04, key = (a: number, b: number) => `${a},${b}`;
