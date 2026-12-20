@@ -1,3 +1,4 @@
+import { Box3, Vector3, type Mesh } from 'three';
 import { describe, expect, it } from 'vitest';
 import { CEILING, CLADDINGS, ROOMS, SLABS, WALLS, roomAt } from '../src/data/apartment';
 import { CURRENT_ITEMS, type Item } from '../src/data/currentLayout';
@@ -6,6 +7,7 @@ import { CEILING_LIGHTS, POINTS } from '../src/data/utilities';
 import { SITE } from '../src/data/site';
 import { DOORS, SOLIDS, WALKER_RADIUS, hitsWall, isFree, itemsOverlap, resolve, snap, walkSolids, warnings } from '../src/editor/rules';
 import { exportLayout, importLayout } from '../src/editor/layoutFile';
+import { buildItem } from '../src/scene/furniture';
 import { sunDay, sunPosition, sunVector } from '../src/sun/sun';
 
 const make = (type: keyof typeof CATALOG, x = 3, z = 2, e: Partial<Item> = {}): Item => {
@@ -65,6 +67,17 @@ describe('móveis atuais', () => {
     expect(over.y).toBeGreaterThan(fridge.y + fridge.h);
     expect(z0(over)).toBeCloseTo(z1(next)); expect(room.z1 - z1(over)).toBeLessThan(0.02);
     expect([over.type, over.y, over.h, over.d]).toEqual([next.type, next.y, next.h, next.d]);
+  });
+  it('pia: três gavetas do lado da geladeira e duas portas do lado do cooktop', () => {
+    const by = (t: string) => CURRENT_ITEMS.find((i) => i.type === t)!, sink = by('bancada-pia');
+    const g = buildItem(sink); g.position.set(sink.x, sink.y, sink.z); g.rotation.y = (sink.rot * Math.PI) / 180; g.updateMatrixWorld(true);
+    // Frentes: chapas de 1,8 cm de espessura na face da bancada.
+    const fronts = g.children.map((o) => new Box3().setFromObject(o as Mesh)).filter((b) => Math.abs(b.max.x - b.min.x - 0.018) < 1e-6)
+      .map((b) => ({ z: b.getCenter(new Vector3()).z, h: b.max.y - b.min.y }));
+    const drawers = fronts.filter((f) => f.h < 0.3), doors = fronts.filter((f) => f.h > 0.6);
+    expect([drawers.length, doors.length]).toEqual([3, 2]);
+    expect(by('geladeira').z).toBeGreaterThan(sink.z); expect(by('bancada-cooktop').z).toBeLessThan(sink.z);
+    for (const a of drawers) for (const b of doors) expect(a.z).toBeGreaterThan(b.z);
   });
   it('lavanderia: bancada contínua do cooktop à janela, com a máquina à direita', () => {
     const by = (t: string) => CURRENT_ITEMS.find((i) => i.type === t)!;
