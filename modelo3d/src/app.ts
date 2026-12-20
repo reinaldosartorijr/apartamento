@@ -3,12 +3,14 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { ROOMS, WALLS, roomAt } from './data/apartment';
+import { ROOMS, WALLS, roomAt, type OpeningGroup } from './data/apartment';
 import { CATALOG, typeOf, type TypeId } from './data/catalog';
 import type { Item } from './data/currentLayout';
+import { allOpen, openingsAt, shuttersAt, type WindowPlan } from './data/climate';
 import { SITE } from './data/site';
 import { corners, freeSpot, hitsWall, itemsOverlap, riders, snap, walkSolids, warnings, type Pt } from './editor/rules';
 import { Store, newId } from './editor/store';
+import { Comfort } from './modes/comfort';
 import { Walk } from './modes/walk';
 import { Exterior } from './scene/exterior';
 import { buildItem, disposeItem } from './scene/furniture';
@@ -16,6 +18,7 @@ import { House, setGhost } from './scene/house';
 import { Overlays } from './scene/overlays';
 import { sunPosition, sunVector, type SunPosition } from './sun/sun';
 
+const FREE = allOpen(1);
 export type Mode = 'topo' | 'caminhar';
 export type WallMode = 'altas' | 'auto' | 'baixas';
 interface View { group: THREE.Group; item: Item; hidden: boolean; spins: THREE.Object3D[] }
@@ -28,6 +31,7 @@ export class App {
   house = new House();
   outside = new Exterior();
   layers = new Overlays();
+  comfort = new Comfort();
   mode: Mode = 'topo';
   wallMode: WallMode = 'auto';
   showItems = true; measuring = false; lights: 'auto' | 'on' | 'off' = 'auto';
@@ -38,7 +42,7 @@ export class App {
   walkCam = new THREE.PerspectiveCamera(72, 1, 0.04, 4000);
   orbit: OrbitControls;
   walk = new Walk(this.walkCam);
-  onSun = () => {}; onMode = () => {}; onTip: (t: string | null, x: number, y: number) => void = () => {}; onFrame = () => {};
+  onSun = () => {}; onMode = () => {}; onTip: (t: string | null, x: number, y: number) => void = () => {}; onFrame = () => {}; onNotice: (t: string) => void = () => {};
 
   private views = new Map<string, View>();
   private sunLight = new THREE.DirectionalLight('#fff2dc', 3);
@@ -65,7 +69,7 @@ export class App {
     Object.assign(s.shadow.camera, { left: -6.5, right: 6.5, top: 6.5, bottom: -6.5, near: 1, far: 50 });
     s.target.position.set(4.4, 1, 1.5); this.fill.position.set(3, 10, 9);
     this.outline.renderOrder = 40; this.outline.visible = false;
-    this.scene.add(s, s.target, this.hemi, this.ambient, this.fill, this.house.group, this.items, this.outside.group, this.layers.labels, this.layers.electric, this.layers.hydraulic, this.layers.tape, this.outline);
+    this.scene.add(s, s.target, this.hemi, this.ambient, this.fill, this.house.group, this.items, this.outside.group, this.layers.labels, this.layers.electric, this.layers.hydraulic, this.layers.tape, this.comfort.layer.group, this.outline);
 
     this.topCam.position.set(7.9, 13.4, 9.6);
     this.orbit = new OrbitControls(this.topCam, r.domElement);
@@ -99,7 +103,7 @@ export class App {
     this.house.setFans(new Set(this.store.items.filter((i) => i.type === 'ventilador-teto').map((i) => `${i.x},${i.z}`)));
     this.refreshSolids(); this.refreshHidden(); this.refreshOutline(); this.dirty();
   }
-  refreshSolids() { this.solids = walkSolids(this.showItems ? this.store.items : [], this.house.isOpen); }
+  refreshSolids() { this.solids = walkSolids(this.showItems ? this.store.items : [], this.house.isPassable); }
   /** Itens presos a paredes rebaixadas somem da imagem, como no The Sims. */
   private refreshHidden() {
     for (const v of this.views.values()) {
@@ -193,14 +197,29 @@ export class App {
     if (this.mode === 'caminhar') [this.walk.x, this.walk.z] = freeSpot(r, this.solids);
     else { const d = new THREE.Vector3(0.16, 1, 0.42).setLength(8); this.orbit.target.set((r.rect.x0 + r.rect.x1) / 2, 0, (r.rect.z0 + r.rect.z1) / 2); this.topCam.position.copy(this.orbit.target).add(d); }
   }
+  /** Aproxima a vista do alto de um ponto da planta. */
+  lookAt(x: number, z: number) { if (this.mode !== 'topo') this.setMode('topo'); const d = this.topCam.position.clone().sub(this.orbit.target).setLength(7); this.orbit.target.set(x, 0, z); this.topCam.position.copy(this.orbit.target).add(d); }
   topView() { this.fit(0, 17.5, 0.01); }
-  /** Recua a câmera em janelas estreitas para o apartamento caber inteiro. */
-  private fit(x: number, y: number, z: number) { this.orbit.target.set(4.4, 0, 1.6); this.topCam.position.set(x, y, z).multiplyScalar(Math.max(1, 1.62 / this.topCam.aspect)).add(new THREE.Vector3(4.4, 0, 1.6)); }
+  /** Largura do painel lateral, informada pela interface (px). */
+  setSide(px: number) { if (px === this.side) return; const first = !this.side; this.side = px; this.resize(); if (first) this.homeView(); }
+  private side = 0;
+  /** Faixa da tela coberta pelo painel; em telas pequenas ele fica por cima do apartamento. */
+  private get covered() { return this.host.clientWidth > 900 && this.side ? this.side + 12 : 0; }
+  /** Recua a câmera para o apartamento caber inteiro no espaço livre. */
+  private fit(x: number, y: number, z: number) { this.orbit.target.set(4.4, 0, 1.6); this.topCam.position.set(x, y, z).multiplyScalar(Math.max(1, 1.3 / (this.topCam.aspect * (1 - this.covered / (this.host.clientWidth || 1))))).add(new THREE.Vector3(4.4, 0, 1.6)); }
   homeView() { this.fit(3.5, 13.4, 8); }
-  toggleDoor(id: string) { if (id === 'porta-entrada' || this.house.doors.has(id)) { this.house.toggleDoor(id); this.refreshSolids(); } }
+  toggleDoor(id: string) {
+    const d = this.house.doors.get(id); if (!d) return;
+    // Com o cenário mandando fechar, o clique não teria efeito visível.
+    if (d.slide && !d.plan) { this.onNotice(`${d.label}: fechada pelo cenário neste horário. Mude em Conforto > Cenário.`); return; }
+    this.house.toggleDoor(id); this.refreshSolids(); if (d.slide) this.comfort.onChange();
+  }
+  /** Troca o plano de um grupo de aberturas, ou volta o cenário todo ao padrão, e solta as que foram fechadas por clique. */
+  setWindowPlan(g: OpeningGroup, plan: WindowPlan) { this.house.releaseWindows(g); this.refreshSolids(); this.comfort.setOpening(g, { plan }); }
+  resetScenario() { this.house.releaseWindows(); this.refreshSolids(); this.comfort.resetScenario(); }
   doorNear() {
-    const f = new THREE.Vector3(-Math.sin(this.walk.yaw), 0, -Math.cos(this.walk.yaw)); let best: string | null = null, bd = 1.5;
-    for (const d of this.house.doors.values()) { const v = d.center.clone().setY(0).sub(new THREE.Vector3(this.walk.x, 0, this.walk.z)), l = v.length(); if (l < bd && (l < 0.5 || v.dot(f) / l > 0.3)) { bd = l; best = d.id; } }
+    const f = new THREE.Vector3(-Math.sin(this.walk.yaw), 0, -Math.cos(this.walk.yaw)); const here = roomAt(this.walk.x, this.walk.z)?.id; let best: string | null = null, bd = 1.5;
+    for (const d of this.house.doors.values()) { if (d.room && d.room !== here) continue; const v = d.center.clone().setY(0).sub(new THREE.Vector3(this.walk.x, 0, this.walk.z)), l = v.length(); if (l < bd && (l < 0.5 || v.dot(f) / l > 0.3)) { bd = l; best = d.id; } }
     return best;
   }
 
@@ -267,16 +286,26 @@ export class App {
   private resize() {
     const w = this.host.clientWidth || 1, h = this.host.clientHeight || 1; this.renderer.setSize(w, h); this.labels.setSize(w, h);
     for (const c of [this.topCam, this.walkCam]) { c.aspect = w / h; c.updateProjectionMatrix(); }
-    // Descentraliza a vista do alto para o painel lateral não cobrir o apartamento.
-    this.topCam.setViewOffset(w, h, w > 900 ? -118 : 0, h > 600 ? 34 : 0, w, h);
+    // Centraliza a vista do alto no espaço livre ao lado do painel.
+    this.topCam.setViewOffset(w, h, -this.covered / 2, h > 600 ? 34 : 0, w, h);
+  }
+  private updateComfort(dt: number) {
+    const c = this.comfort; if (!c.on) return;
+    const doors: Record<string, boolean> = {}; for (const d of this.house.doors.values()) doors[d.id] = d.open;
+    c.frame(dt, { items: this.store.items, doors, date: this.date, facade: this.facade, scenario: c.scenarioFor(this.date) }, this.hour, !!this.drag?.moved);
+    c.layer.setPlace(this.mode === 'caminhar', roomAt(this.walk.x, this.walk.z)?.id);
   }
   frame() {
     const now = performance.now(), dt = Math.min(0.1, (now - this.last) / 1000); this.last = now;
     if (this.playing) { this.hour = (this.hour + dt * 0.9) % 24; this.setSun(); }
+    const drop = shuttersAt(this.comfort.scenario, this.hour); for (const s of this.house.shutters.values()) s.target = drop;
+    // Sem a análise ligada, janelas e porta do terraço obedecem só ao clique, como as outras portas.
+    if (this.house.setWindows(this.comfort.on ? openingsAt(this.comfort.scenario, this.hour) : FREE)) this.refreshSolids();
     if (this.house.update(dt)) this.dirty();
     for (const v of this.views.values()) for (const s of v.spins) s.rotation[s.userData.spin as 'y' | 'z'] += dt * 7;
     if (this.mode === 'topo') { this.orbit.update(); const t = this.orbit.target; t.x = THREE.MathUtils.clamp(t.x, -1, 10); t.z = THREE.MathUtils.clamp(t.z, -2, 5); if (this.wallMode === 'auto') this.applyWalls(); }
     else this.walk.update(dt, this.solids);
+    this.updateComfort(dt);
     this.renderer.render(this.scene, this.cam); this.labels.render(this.scene, this.cam); this.onFrame();
   }
 

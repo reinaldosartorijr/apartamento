@@ -8,17 +8,9 @@ import { BASE } from '../editor/store';
 import { ICONS } from '../scene/overlays';
 import { fmtHour, sunDay } from '../sun/sun';
 import type { App, WallMode } from '../app';
+import { comfortLegend, comfortPanel } from './comfort';
+import { btn, h } from './dom';
 
-type Attrs = Record<string, unknown>;
-function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Attrs = {}, ...kids: (Node | string | null)[]): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (k.startsWith('on')) e.addEventListener(k.slice(2), v as EventListener);
-    else if (k === 'class') e.className = String(v); else if (v === true) e.setAttribute(k, ''); else if (v !== false && v != null) e.setAttribute(k, String(v));
-  }
-  e.append(...kids.filter((k): k is Node | string => k !== null)); return e;
-}
-const btn = (label: string, on: () => void, a: Attrs = {}) => h('button', { type: 'button', onclick: on, ...a }, label);
 const cm = (v: number) => Math.round(v * 1000) / 10;
 const labelOf = (i: Item) => i.name ?? typeOf(i.type).label;
 
@@ -26,6 +18,8 @@ export function mountUI(root: HTMLElement, app: App) {
   const S = app.store;
   const toast = h('div', { class: 'toast', role: 'status' }); let tt = 0;
   const say = (m: string) => { toast.textContent = m; toast.classList.add('on'); clearTimeout(tt); tt = window.setTimeout(() => toast.classList.remove('on'), 3200); };
+
+  app.onNotice = say;
 
   // ---------- Cabeçalho ----------
   const select = h('select', { 'aria-label': 'Layout', onchange: () => S.switchTo(select.value) });
@@ -58,10 +52,10 @@ export function mountUI(root: HTMLElement, app: App) {
   const modes = h('nav', { class: 'bar modes seg', 'aria-label': 'Modo de visualização' }, mTop, mWalk);
 
   // ---------- Painel esquerdo ----------
-  const cat = h('div', { class: 'scroll' }), list = h('div', { class: 'scroll', hidden: true });
-  const tCat = btn('Catálogo', () => tab(0)), tList = btn('No apartamento', () => tab(1));
-  const tab = (n: number) => { cat.hidden = n !== 0; list.hidden = n !== 1; tCat.setAttribute('aria-pressed', String(n === 0)); tList.setAttribute('aria-pressed', String(n === 1)); };
-  const side = h('aside', { class: 'panel side' }, h('div', { class: 'seg' }, tCat, tList), cat, list); tab(0);
+  const cat = h('div', { class: 'scroll' }), list = h('div', { class: 'scroll', hidden: true }), comfort = comfortPanel(app);
+  const tCat = btn('Catálogo', () => tab(0)), tList = btn('No local', () => tab(1), { title: 'Móveis no apartamento' }), tHeat = btn('Conforto', () => { if (!app.comfort.on) { app.comfort.toggle(true); refresh(); } tab(2); });
+  const tab = (n: number) => { cat.hidden = n !== 0; list.hidden = n !== 1; comfort.hidden = n !== 2; tCat.setAttribute('aria-pressed', String(n === 0)); tList.setAttribute('aria-pressed', String(n === 1)); tHeat.setAttribute('aria-pressed', String(n === 2)); };
+  const side = h('aside', { class: 'panel side' }, h('div', { class: 'seg' }, tCat, tList, tHeat), cat, list, comfort); tab(0);
   const thumbs = new Map<TypeId, HTMLImageElement>();
   for (const c of CATEGORIES) {
     const grid = h('div', { class: 'grid' });
@@ -120,10 +114,11 @@ export function mountUI(root: HTMLElement, app: App) {
     if (L.electric.visible) k.push(...Object.values(ICONS).map((i) => dot(i.color, i.label)));
     if (L.hydraulic.visible) k.push(dot('#ffe100', 'Não perfurar o piso'), dot('#39d353', 'Shaft: não perfurar'), dot('#3b1fff', 'Água fria'), dot('#0a9a0a', 'Esgoto'), dot('#ff8800', 'Gás'));
     if (structure) k.push(dot('#7dbcff', 'Parede estrutural: não abrir nem retirar'), dot('#f4f07a', 'Bloco acústico'), dot('#f46bf0', 'Gesso acartonado'), dot('#9ddf8f', 'Shaft'));
+    if (app.comfort.on) k.push(comfortLegend(app));
     legend.hidden = !k.length; legend.replaceChildren(...k);
   };
   refreshers.push(drawLegend);
-  const shutters = [...app.house.shutters.values()];
+  let limit = NaN; app.comfort.onResult = () => { const l = app.comfort.result?.limit ?? NaN; if (l !== limit) { limit = l; drawLegend(); } };
   const view = h('section', { class: 'bar view', 'aria-label': 'Exibição' }, wallSeg,
     toggle('Móveis', () => app.showItems, (v) => { app.showItems = v; app.sync(); }),
     toggle('Medidas', () => L.labels.visible, (v) => { L.labels.visible = v; }, 'Nome e medidas dos cômodos'),
@@ -131,7 +126,8 @@ export function mountUI(root: HTMLElement, app: App) {
     toggle('Elétrica', () => L.electric.visible, (v) => { L.electric.visible = v; }),
     toggle('Hidráulica', () => L.hydraulic.visible, (v) => { L.hydraulic.visible = v; }),
     toggle('Estrutura', () => structure, (v) => { structure = v; app.house.setHighlight(v); }),
-    toggle('Persianas', () => shutters[0].target > 0, (v) => { shutters.forEach((s) => { s.target = v ? 1 : 0; }); }, 'Persianas de enrolar dos quartos'),
+    toggle('Persianas', () => app.comfort.scenario.shutters !== 'abertas', (v) => app.comfort.setScenario({ shutters: v ? 'fechadas' : 'abertas' }), 'Persianas de enrolar dos quartos. Mais opções em Conforto > Cenário'),
+    toggle('Conforto', () => app.comfort.on, (v) => { app.comfort.toggle(v); tab(v ? 2 : 0); }, 'Calor, vento e gargalos ao longo do dia'),
     btn('De cima', () => { app.topView(); }, { class: 'top-only' }), btn('Centralizar', () => app.homeView(), { class: 'top-only' }));
 
   // ---------- Sol ----------
@@ -151,7 +147,7 @@ export function mountUI(root: HTMLElement, app: App) {
   const sun = h('section', { class: 'bar sun', 'aria-label': 'Sol' }, play, clock, tIn, dIn, btn('Verão', day(12, 21)), btn('Inverno', day(6, 21)), lights, adjust, info);
   let key = '', sd = sunDay(app.date, SITE, app.facade);
   app.onSun = () => {
-    const k = JSON.stringify([app.date, app.facade]); if (k !== key) { key = k; sd = sunDay(app.date, SITE, app.facade); dIn.value = `${app.date.y}-${pad(app.date.m)}-${pad(app.date.d)}`; }
+    const k = JSON.stringify([app.date, app.facade]); if (k !== key) { key = k; sd = sunDay(app.date, SITE, app.facade); dIn.value = `${app.date.y}-${pad(app.date.m)}-${pad(app.date.d)}`; app.comfort.onChange(); }
     clock.textContent = fmtHour(Math.floor(app.hour * 60 + 1e-6) / 60); tIn.value = String(Math.round(app.hour * 60));
     info.textContent = `Sol na fachada: ${sd.facade.map(([a, b]) => `${fmtHour(a)} às ${fmtHour(b)}`).join(', ') || 'nenhum'} · nasce ${fmtHour(sd.rise)}, põe ${fmtHour(sd.set)}`;
   };
@@ -169,7 +165,7 @@ export function mountUI(root: HTMLElement, app: App) {
     const a = (-head * Math.PI) / 180; north.style.transform = `translate(${Math.sin(a) * 30}px, ${-Math.cos(a) * 30}px)`;
     if (app.mode === 'caminhar') {
       const d = app.doorNear(), door = d ? app.house.doors.get(d)! : null, locked = document.pointerLockElement === app.renderer.domElement;
-      const t = door ? `E: ${door.open ? 'fechar' : 'abrir'} ${door.label.charAt(0).toLowerCase()}${door.label.slice(1)}` : locked ? '' : 'WASD ou setas andam · arraste para olhar · clique para prender o mouse (Esc solta)';
+      const t = door?.slide && !door.plan ? `${door.label}: fechada pelo cenário neste horário` : door ? `E: ${door.open ? 'fechar' : 'abrir'} ${door.label.charAt(0).toLowerCase()}${door.label.slice(1)}` : locked ? '' : 'WASD ou setas andam · arraste para olhar · clique para prender o mouse (Esc solta)';
       if (prompt.textContent !== t) prompt.textContent = t;
     }
   };
@@ -202,6 +198,11 @@ export function mountUI(root: HTMLElement, app: App) {
     drawList(); drawInsp(); if (!S.persistent && !warned) { warned = true; say('O navegador bloqueou a gravação. Use Exportar para guardar o layout.'); }
   };
   S.on(sync);
+  // As persianas também mudam pelo cenário: o botão da barra acompanha.
+  const paint = app.comfort.onChange; app.comfort.onChange = () => { paint(); refresh(); };
   root.append(head, modes, side, insp, legend, h('div', { class: 'foot' }, rooms, view, sun), compass, cross, prompt, tip, toast);
-  sync(); app.onMode(); app.setSun();
+  // O painel acompanha a largura do cabeçalho, que muda com a fonte do navegador; o campo de Nova ideia não conta.
+  const align = () => { if (naming.hidden) root.style.setProperty('--side', `${head.getBoundingClientRect().width}px`); if (side.offsetWidth) app.setSide(side.offsetWidth); };
+  const watch = new ResizeObserver(align); watch.observe(head); watch.observe(side);
+  sync(); app.onMode(); app.setSun(); align();
 }
