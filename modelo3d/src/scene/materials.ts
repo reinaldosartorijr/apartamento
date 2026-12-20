@@ -89,6 +89,14 @@ const slats = () => canvas(8, 64, (c) => {
   c.fillStyle = g; c.fillRect(0, 0, 8, 64);
 });
 
+/** Palhinha: tela trançada na vertical, na horizontal e nas diagonais. */
+const cane = () => canvas(64, 64, (c) => {
+  c.fillStyle = '#b98f55'; c.fillRect(0, 0, 64, 64); c.strokeStyle = '#ecd2a0';
+  const line = (w: number, ...p: number[]) => { c.lineWidth = w; c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(p[2], p[3]); c.stroke(); };
+  for (const v of [16, 48]) { line(9, v, 0, v, 64); line(9, 0, v, 64, v); }
+  for (const o of [-64, 0, 64]) { line(6, o, 0, o + 64, 64); line(6, o + 64, 0, o, 64); }
+});
+
 /** Textura com o tamanho real (m) de uma repetição. */
 interface Tex { map: THREE.Texture; size: [number, number]; rough: number }
 let lib: Record<string, Tex> | null = null;
@@ -99,8 +107,9 @@ export const textures = () => (lib ??= {
   papel: { map: wallpaper(), size: [0.8, 0.8], rough: 0.95 },
   rede: { map: net(), size: [0.06, 0.06], rough: 1 },
   persiana: { map: slats(), size: [1, 0.05], rough: 0.6 },
+  palhinha: { map: cane(), size: [0.03, 0.03], rough: 0.85 },
 } satisfies Record<string, Tex>);
-export type TexName = 'madeira' | 'clara' | 'azulejo' | 'papel' | 'rede' | 'persiana';
+export type TexName = 'madeira' | 'clara' | 'azulejo' | 'papel' | 'rede' | 'persiana' | 'palhinha';
 
 const texMats = new Map<string, THREE.MeshStandardMaterial>();
 export function texMat(name: TexName): THREE.MeshStandardMaterial {

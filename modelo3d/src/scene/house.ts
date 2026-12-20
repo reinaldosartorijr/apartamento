@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { BATH_CEILING, CEILING, CLADDINGS, PARAPET, ROOMS, SLABS, SOFFITS, WALLS, slidingPassage, wallBoxes, type Box, type Opening, type Wall, type WallKind } from '../data/apartment';
 import { CEILING_LIGHTS } from '../data/utilities';
-import { doorGeometry } from '../editor/rules';
+import { JAMB, doorGeometry } from '../editor/rules';
 import { ghost, glass, mat, texMat, texPlane, type TexName } from './materials';
 
 export const LOW = 0.16;
@@ -97,15 +97,15 @@ export class House {
     const g = new THREE.Group(), geo = doorGeometry(w, o), H = o.y1 - 0.02, T = 0.036;
     const along = (a: number, b: number, y0: number, y1: number, over = 0.012): Box => w.axis === 'x'
       ? { x0: a, x1: b, z0: w.z0 - over, z1: w.z1 + over, y0, y1 } : { x0: w.x0 - over, x1: w.x1 + over, z0: a, z1: b, y0, y1 };
-    for (const b of [along(o.a - 0.05, o.a + 0.02, 0, o.y1 + 0.05), along(o.b - 0.02, o.b + 0.05, 0, o.y1 + 0.05), along(o.a, o.b, o.y1 - 0.02, o.y1 + 0.05)]) g.add(boxMesh(b, FRAME));
+    for (const b of [along(o.a - 0.05, o.a + JAMB, 0, o.y1 + 0.05), along(o.b - JAMB, o.b + 0.05, 0, o.y1 + 0.05), along(o.a, o.b, o.y1 - 0.02, o.y1 + 0.05)]) g.add(boxMesh(b, FRAME));
     const pivot = new THREE.Group(); pivot.position.set(geo.hinge[0], 0, geo.hinge[1]);
-    const L = geo.len - 0.05, leaf = new THREE.Mesh(new THREE.BoxGeometry(L, H - 0.01, T), mat(o.id === 'porta-entrada' ? '#ece7dd' : '#faf9f6', 0.6));
+    const L = geo.len, leaf = new THREE.Mesh(new THREE.BoxGeometry(L, H - 0.01, T), mat(o.id === 'porta-entrada' ? '#ece7dd' : '#faf9f6', 0.6));
     const closedYaw = Math.atan2(-geo.closed[1], geo.closed[0]); let openYaw = Math.atan2(-geo.open[1], geo.open[0]);
     while (openYaw - closedYaw > Math.PI) openYaw -= 2 * Math.PI;
     while (openYaw - closedYaw < -Math.PI) openYaw += 2 * Math.PI;
     // A espessura da folha fica para dentro do vão quando fechada.
     const inward = Math.sign(openYaw - closedYaw);
-    leaf.position.set(0.025 + L / 2, H / 2 + 0.008, (inward * T) / 2); leaf.castShadow = leaf.receiveShadow = true; leaf.userData.door = o.id;
+    leaf.position.set(L / 2, H / 2 + 0.008, (inward * T) / 2); leaf.castShadow = leaf.receiveShadow = true; leaf.userData.door = o.id;
     pivot.add(leaf);
     for (const s of [-1, 1]) {
       const k = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.018, 0.018), mat('#a9adaf', 0.3, 0.7)); k.position.set(L - 0.09, 1.03, leaf.position.z + s * (T / 2 + 0.035)); k.userData.door = o.id;

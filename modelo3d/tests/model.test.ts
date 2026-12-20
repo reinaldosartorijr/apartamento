@@ -5,7 +5,7 @@ import { CURRENT_ITEMS, type Item } from '../src/data/currentLayout';
 import { CATALOG, typeOf } from '../src/data/catalog';
 import { CEILING_LIGHTS, POINTS } from '../src/data/utilities';
 import { SITE } from '../src/data/site';
-import { DOORS, SOLIDS, WALKER_RADIUS, hitsWall, isFree, itemsOverlap, resolve, snap, walkSolids, warnings } from '../src/editor/rules';
+import { DOORS, SOLIDS, WALKER_RADIUS, blocksDoor, doorGeometry, freeSpot, hitsWall, isFree, itemsOverlap, resolve, snap, walkSolids, warnings } from '../src/editor/rules';
 import { exportLayout, importLayout } from '../src/editor/layoutFile';
 import { buildItem } from '../src/scene/furniture';
 import { sunDay, sunPosition, sunVector } from '../src/sun/sun';
@@ -14,6 +14,23 @@ const make = (type: keyof typeof CATALOG, x = 3, z = 2, e: Partial<Item> = {}): 
   const t = typeOf(type);
   return { id: 'novo', type, x, z, y: t.y ?? 0, rot: 0, w: t.w, d: t.d, h: t.h, color: t.color, ...e };
 };
+
+/** Pontos aonde se chega a pé a partir da entrada, com as portas abertas. */
+function walkable(items: Item[], g = 0.04): [number, number][] {
+  const solids = walkSolids(items, () => true), key = (a: number, b: number) => `${a},${b}`;
+  const start: [number, number] = [Math.round(2.1 / g), Math.round(3.3 / g)];
+  const seen = new Set([key(...start)]), queue = [start], out: [number, number][] = [];
+  expect(isFree(start[0] * g, start[1] * g, solids)).toBe(true);
+  for (let n = 0; n < queue.length; n++) {
+    const [a, b] = queue[n]; out.push([a * g, b * g]);
+    for (const [p, q] of [[a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]] as [number, number][]) {
+      if (seen.has(key(p, q)) || p * g < -1 || p * g > 10 || q * g < -2 || q * g > 5) continue;
+      seen.add(key(p, q));
+      if (isFree(p * g, q * g, solids)) queue.push([p, q]);
+    }
+  }
+  return out;
+}
 
 describe('planta', () => {
   it.each(ROOMS.map((r) => [r.label, r] as const))('%s bate com a cota impressa (3 cm)', (_, r) => {
@@ -97,20 +114,7 @@ describe('móveis atuais', () => {
     expect(washer.x - washer.w / 2).toBeGreaterThan(front(tank)); expect(washer.z - washer.d / 2).toBeLessThan(0.05);
   });
   it('dá para caminhar da entrada a todos os cômodos', () => {
-    const solids = walkSolids(CURRENT_ITEMS, () => true);
-    const g = 0.04, key = (a: number, b: number) => `${a},${b}`;
-    const start: [number, number] = [Math.round(2.1 / g), Math.round(3.3 / g)];
-    const seen = new Set([key(...start)]), queue = [start], reached = new Set<string>();
-    expect(isFree(start[0] * g, start[1] * g, solids)).toBe(true);
-    while (queue.length) {
-      const [a, b] = queue.shift()!;
-      const room = roomAt(a * g, b * g); if (room) reached.add(room.id);
-      for (const [p, q] of [[a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]] as [number, number][]) {
-        if (seen.has(key(p, q)) || p * g < -1 || p * g > 10 || q * g < -2 || q * g > 5) continue;
-        seen.add(key(p, q));
-        if (isFree(p * g, q * g, solids)) queue.push([p, q]);
-      }
-    }
+    const reached = new Set(walkable(CURRENT_ITEMS).map(([x, z]) => roomAt(x, z)?.id).filter(Boolean));
     expect([...reached].sort()).toEqual(ROOMS.map((r) => r.id).sort());
     expect(reached.size).toBe(7);
   });
@@ -139,7 +143,30 @@ describe('móveis atuais', () => {
   });
 });
 
+describe('móveis do quarto infantil', () => {
+  it('catálogo traz as medidas informadas pelo dono', () => {
+    const size = (t: keyof typeof CATALOG) => [typeOf(t).w, typeOf(t).d, typeOf(t).h];
+    expect(size('cama-box')).toEqual([1.88, 0.88, 0.6]); expect(size('mini-cama')).toEqual([1.94, 0.95, 0.6]);
+    expect(size('guarda-roupa-palhinha')).toEqual([1.785, 0.45, 2]); expect(size('estante-aco')).toEqual([0.77, 0.25, 0.77]);
+  });
+  it('box cabe na parede direita do dormitório 2, mas na esquerda trava a porta', () => {
+    const right = make('cama-box', 5.995, 0.39, { rot: -90 }), left = make('cama-box', 4.625, 0.39, { rot: 90 });
+    expect(warnings(right, [])).toEqual([]); expect(warnings(left, []).join()).toContain('Porta do dormitório 2');
+  });
+});
+
 describe('editor', () => {
+  it('ir para o cômodo a pé não cai dentro de um móvel', () => {
+    const room = ROOMS.find((r) => r.id === 'dorm2')!, solids = walkSolids([make('mesa-infantil', room.spot.x, room.spot.z)], () => true);
+    expect(isFree(room.spot.x, room.spot.z, solids)).toBe(false);
+    const [x, z] = freeSpot(room, solids); expect(isFree(x, z, solids)).toBe(true); expect(roomAt(x, z)?.id).toBe('dorm2');
+  });
+  it('folha da porta segue a planta e a ponta dela conta como obstáculo', () => {
+    const { wall, o } = DOORS.find((d) => d.o.id === 'porta-dorm2')!, g = doorGeometry(wall, o);
+    expect(g.len).toBeCloseTo(0.72); expect(g.hinge[0] - 4.185).toBeCloseTo(0.645);
+    const at = (r: number) => make('sob-medida', g.hinge[0] + r * Math.SQRT1_2 + 0.1, g.hinge[1] - r * Math.SQRT1_2 - 0.1, { w: 0.2, d: 0.2 });
+    expect(blocksDoor(at(g.len - 0.01), wall, o)).toBe(true); expect(blocksDoor(at(g.len + 0.01), wall, o)).toBe(false);
+  });
   it('detecta sobreposição, parede e porta bloqueada', () => {
     expect(itemsOverlap(make('rack', 3, 2), { ...make('sofa', 3.2, 2), id: 'b' })).toBe(true);
     expect(itemsOverlap(make('cadeira', 3, 2), { ...make('mesa-jantar', 3, 2.3), id: 'b' })).toBe(false);

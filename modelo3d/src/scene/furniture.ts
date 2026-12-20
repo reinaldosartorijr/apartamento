@@ -4,7 +4,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import type { TypeId } from '../data/catalog';
 import type { Item } from '../data/currentLayout';
 import { chaiseParts } from '../editor/rules';
-import { darkGlass, mat, shade } from './materials';
+import { darkGlass, mat, shade, texMat, texPlane, textures } from './materials';
 
 type M = THREE.Material;
 const WHITE = '#f3f2ee', INOX = '#b9bdbf', DARK = '#1f2125', BLACK = '#15161a';
@@ -251,6 +251,96 @@ const B: Record<TypeId, Build> = {
     }
   },
   comoda: (k, { w, d, h }, c) => { k.box(w, h, d - 0.02, mat(c), 0, 0, -0.01); k.fronts(w, h - 0.05, d / 2 - 0.02, w > 1 ? 2 : 1, 4, mat(c), 0.02, 0, 'barra'); },
+  // `h` vai do piso ao topo do colchão. Travesseiro no lado -x; a grade removível, de tela,
+  // sobe além dele só nessa metade da frente, e a outra é a saída.
+  'cama-box': (k, { w, d, h }, c) => {
+    const foot = Math.min(0.06, h * 0.12), mh = Math.min(0.22, h * 0.4), base = h - mh, m = mat(c, 0.95);
+    for (const a of [-1, 1]) for (const b of [-1, 1]) k.cyl(0.022, foot, mat(DARK, 0.6), a * (w / 2 - 0.08), 0, b * (d / 2 - 0.08));
+    k.soft(w, base - foot, d, m, 0, foot, 0, 0.02); k.box(w - 0.01, 0.006, d + 0.002, mat(shade(c, 0.75), 0.95), 0, base - 0.02);
+    k.soft(w - 0.01, mh, d - 0.03, mat('#f7f1e4', 0.95), 0, base, 0, 0.045);
+    k.soft(w * 0.38, 0.03, d - 0.02, mat('#8fb0c4', 0.95), w * 0.29, h - 0.015, 0, 0.014);
+    k.soft(0.3, 0.08, d * 0.62, mat('#fbe3c2', 0.95), -w / 2 + 0.2, h - 0.01, -0.04, 0.035);
+    teddy(k, -w / 2 + 0.46, h, -d * 0.24, 0.22, '#b99a78');
+    const len = w * 0.54, x = -w / 2 + 0.06 + len / 2, z = d / 2 - 0.012, up = 0.4, bar = mat('#e9e7e1', 0.4, 0.2), tube = (tw: number, th: number, tx: number, ty: number) => k.soft(tw, th, 0.02, bar, tx, ty, z, 0.009);
+    for (const s of [-1, 1]) tube(0.02, up + mh * 0.6, x + s * (len / 2 - 0.01), h - mh * 0.6);
+    tube(len, 0.02, x, h + up - 0.02); tube(len, 0.02, x, h + 0.01);
+    const net = k.add(texPlane(len - 0.04, up - 0.05, 'rede'), texMat('rede'), x, h + up / 2 + 0.005, z); net.castShadow = false;
+  },
+  // Travesseiro no lado -x. A grade da frente cobre só essa metade; a outra é a saída.
+  'mini-cama': (k, { w, d, h }, c) => {
+    const m = mat(c, 0.6), T = 0.035, base = h * 0.32, top = h * 0.53, iw = w - 2 * T, guard = iw * 0.5;
+    for (const s of [-1, 1]) k.soft(T, s < 0 ? h : h * 0.82, d, m, s * (w / 2 - T / 2), 0, 0, 0.012);
+    k.box(iw, base, d - 0.07, mat(shade(c, 0.85), 0.7), 0, 0, -0.015);
+    k.fronts(iw, base - 0.05, d / 2 - 0.05, 2, 1, m, 0.03, 0, 'barra');
+    for (const s of [-1, 1]) k.box(iw, 0.05, 0.02, m, 0, base - 0.01, s * (d / 2 - 0.01));
+    const rail = (len: number, x: number, z: number, y1: number) => {
+      k.box(len, 0.035, 0.02, m, x, y1 - 0.035, z); const n = Math.max(2, Math.round(len / 0.1));
+      for (let i = 0; i <= n; i++) k.box(0.022, y1 - base - 0.035, 0.014, m, x - len / 2 + 0.011 + (i / n) * (len - 0.022), base, z);
+    };
+    rail(iw, 0, -d / 2 + 0.01, h * 0.88); rail(guard, -iw / 2 + guard / 2, d / 2 - 0.01, h * 0.88);
+    k.soft(iw - 0.01, top - base, d - 0.05, mat('#f7f1e4', 0.95), 0, base, 0, 0.035);
+    k.soft(iw * 0.36, 0.035, d - 0.045, mat('#8fb0c4', 0.95), iw * 0.3, top - 0.015, 0, 0.016);
+    k.soft(0.24, 0.06, d * 0.6, mat('#fbe3c2', 0.95), -iw / 2 + 0.15, top - 0.01, 0, 0.028);
+    teddy(k, -iw / 2 + 0.36, top, -d * 0.22, 0.2, '#b99a78');
+  },
+  // Portas aos pares: cada par fecha um módulo de uns 60 cm.
+  'guarda-roupa-palhinha': (k, { w, d, h }, c) => {
+    const wood = mat(c, 0.6), white = mat('#f4f1ea', 0.5), S = 0.025, base = 0.065, head = 0.075, iw = w - 2 * S, n = 2 * Math.max(1, Math.round(w / 0.6)), cw = iw / n, dh = h - base - head, z = d / 2 - 0.028;
+    k.box(w, h, d - 0.03, wood, 0, 0, -0.015);
+    for (const s of [-1, 1]) k.box(S, h, d, wood, s * (w / 2 - S / 2)); k.box(w, S, d, wood, 0, h - S);
+    k.box(iw, base, d - 0.01, wood); k.box(iw, head, d - 0.01, wood, 0, h - head);
+    for (let i = 0; i < n; i++) {
+      const x = -iw / 2 + cw * (i + 0.5), side = i % 2 ? -1 : 1;
+      k.box(cw - 0.005, dh - 0.005, 0.018, white, x, base, z + 0.009);
+      const ph = dh * 0.86, y = base + dh / 2;
+      k.add(pill(cw * 0.6 + 0.02, ph + 0.02), mat('#d8d0c0', 0.6), x, y, z + 0.019); k.add(pill(cw * 0.6, ph), texMat('palhinha'), x, y, z + 0.0205);
+      k.soft(0.02, 0.11, 0.022, mat('#d0a76c', 0.5), x + side * (cw / 2 - 0.035), base + dh * 0.45, z + 0.028, 0.009);
+    }
+  },
+  // Colunas em L e chapas dobradas, aberta dos quatro lados.
+  'estante-aco': (k, { w, d, h }, c) => {
+    const m = mat(c, 0.45, 0.15), foot = mat(BLACK, 0.7), L = 0.03, T = 0.003, ys = [h * 0.12, h * 0.55, h - 0.03];
+    for (const a of [-1, 1]) for (const b of [-1, 1]) {
+      k.box(L, h - 0.012, T, m, a * (w / 2 - L / 2), 0.012, b * (d / 2 - T / 2)); k.box(T, h - 0.012, L, m, a * (w / 2 - T / 2), 0.012, b * (d / 2 - L / 2));
+      k.box(L, 0.014, L, foot, a * (w / 2 - L / 2), 0, b * (d / 2 - L / 2));
+      for (const y of ys) k.ball(0.005, mat(INOX, 0.3, 0.6), a * (w / 2 - L / 2), y + 0.014, b * d / 2);
+    }
+    for (const y of ys) { k.box(w - 2 * T, 0.004, d - 2 * T, m, 0, y + 0.026); for (const s of [-1, 1]) { k.box(w - 2 * T, 0.028, T, m, 0, y, s * (d / 2 - 1.5 * T)); k.box(T, 0.028, d - 2 * T, m, s * (w / 2 - 1.5 * T), y); } }
+    const [y1, y2] = ys.map((y) => y + 0.03);
+    // Brinquedos: blocos e livros embaixo, carrinho e ursinho no meio.
+    [['#e6b92f', -0.36], ['#2f6fb0', -0.27], ['#3f8f52', -0.315]].forEach(([q, x], i) => k.box(0.055, 0.055, 0.055, mat(String(q), 0.5), Number(x) * w, y1 + (i === 2 ? 0.055 : 0), 0));
+    ['#3f6b66', '#e0b65c', '#44546e', '#c46a4a', '#e9e3d6'].forEach((q, i) => k.box(0.02, 0.17 + (i % 3) * 0.015, d * 0.6, mat(q, 0.9), w * 0.12 + i * 0.023, y1));
+    k.box(0.13, 0.035, 0.06, mat('#2f6fb0', 0.4), -w * 0.2, y2 + 0.018, 0); k.box(0.065, 0.03, 0.054, mat('#e9e6df', 0.4), -w * 0.21, y2 + 0.053, 0);
+    for (const a of [-1, 1]) for (const b of [-1, 1]) { const r = k.add(new THREE.CylinderGeometry(0.018, 0.018, 0.012, 16), foot, -w * 0.2 + a * 0.042, y2 + 0.018, b * 0.03); r.rotation.x = Math.PI / 2; }
+    teddy(k, w * 0.24, y2, 0, 0.17, '#b99a78');
+  },
+  'mesa-infantil': (k, { w, d, h }, c) => { const m = mat(c, 0.45); k.soft(w, 0.025, d, m, 0, h - 0.025, 0, 0.01); for (const s of [-1, 1]) { k.box(w - 0.08, 0.05, 0.015, m, 0, h - 0.075, s * (d / 2 - 0.035)); k.box(0.015, 0.05, d - 0.08, m, s * (w / 2 - 0.035), h - 0.075); } k.legs(w - 0.03, d - 0.03, h - 0.025, m, 0.04); },
+  'cadeira-infantil': (k, { w, d, h }, c) => {
+    const m = mat(c, 0.5), seat = h * 0.5, T = 0.026; k.soft(w, 0.02, d, m, 0, seat - 0.02, 0, 0.008); k.legs(w - 0.02, d - 0.02, seat - 0.02, m, T);
+    for (const s of [-1, 1]) { k.box(T, h - seat, T, m, s * (w / 2 - 0.01 - T / 2), seat, -d / 2 + 0.01 + T / 2); k.box(0.014, 0.022, d - 0.06, m, s * (w / 2 - 0.01 - T / 2), seat * 0.35); }
+    k.soft(w - 0.01, (h - seat) * 0.5, 0.018, m, 0, seat + (h - seat) * 0.5, -d / 2 + 0.035, 0.008);
+  },
+  // Caçamba em nichos à esquerda, cabine à direita.
+  'porta-carrinhos': (k, { w, d, h }, c) => {
+    const m = mat(c, 0.6), T = 0.012, r = h * 0.12, y0 = h * 0.18, tw = w * 0.7, th = h - y0, x0 = -w / 2, cx = x0 + tw / 2, cols = Math.max(2, Math.round(tw / 0.085)), rows = Math.max(2, Math.round(th / 0.075));
+    k.box(tw, th, T, mat('#7a5232', 0.8), cx, y0, -d / 2 + T / 2); k.box(w * 0.94, h * 0.06, d * 0.6, mat(shade(c, 0.7), 0.6), 0, y0 - h * 0.06);
+    for (let i = 0; i <= cols; i++) { const edge = i === 0 || i === cols; k.box(edge ? T : 0.005, th, edge ? d : d * 0.6, m, x0 + T / 2 + (i / cols) * (tw - T), y0, edge ? 0 : -d * 0.2); }
+    for (let j = 0; j <= rows; j++) { const edge = j === 0 || j === rows; k.box(tw, edge ? T : 0.005, edge ? d : d * 0.6, m, cx, y0 + (j / rows) * (th - T), edge ? 0 : -d * 0.2); }
+    const pal = ['#c8372d', '#e6b92f', '#2f6fb0', '#3f8f52', '#e07a2c', '#e9e6df', '#7a4b9a'], cell = tw / cols;
+    for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+      const p = mat(pal[(i * 3 + j * 5) % pal.length], 0.35), x = x0 + cell * (i + 0.5), y = y0 + (j / rows) * (th - T) + 0.016;
+      k.box(cell * 0.72, 0.014, 0.03, p, x, y, -d * 0.1); k.box(cell * 0.36, 0.012, 0.026, p, x - cell * 0.04, y + 0.014, -d * 0.1);
+    }
+    const bw = w * 0.15, bx = x0 + tw + w * 0.02 + bw / 2, nose = w / 2 - bx - bw / 2;
+    k.box(bw, th * 0.78, d * 0.9, m, bx, y0); k.box(bw * 0.7, th * 0.28, 0.004, mat('#dfeaee', 0.2), bx, y0 + th * 0.42, d * 0.45); k.box(nose, th * 0.4, d * 0.9, m, w / 2 - nose / 2, y0);
+    for (const x of [x0 + tw * 0.16, x0 + tw * 0.4, w / 2 - w * 0.12]) for (const [q, o, col] of [[r, 0, BLACK], [r * 0.5, 0.004, '#d9dcdd']] as const) { const t = k.add(new THREE.CylinderGeometry(q, q, d * 0.5, 24), mat(col, 0.6), x, r, d * 0.22 + o); t.rotation.x = Math.PI / 2; }
+  },
+  cesto: (k, { w, d, h }, c) => {
+    const r = Math.min(w, d) / 2, H = h * 0.74, n = 20, a = (Math.PI * 2) / n, stripes = [doubleSided('#f1ede3'), doubleSided(c)];
+    k.cyl(r - 0.012, H - 0.03, mat('#cfc6b4', 0.95));
+    for (let i = 0; i < n; i++) k.add(new THREE.CylinderGeometry(r, r * 0.94, H, 2, 1, true, i * a, a), stripes[i % 2], 0, H / 2, 0);
+    teddy(k, -r * 0.42, H - 0.05, r * 0.2, h * 0.42, '#d9d3c6'); teddy(k, r * 0.42, H - 0.05, r * 0.12, h * 0.4, '#c9b79c'); teddy(k, 0, H - 0.03, -r * 0.42, h * 0.42, '#e6e0d4');
+  },
 
   'vaso-sanitario': (k, { w, d, h }, c) => {
     const m = mat(c, 0.2); k.soft(w, h - 0.4, 0.17, m, 0, 0.4, -d / 2 + 0.085, 0.03); k.cyl(w * 0.28, 0.36, m, 0, 0, 0, w * 0.36);
@@ -287,6 +377,20 @@ function sofa(k: Kit, w: number, d: number, h: number, c: string, chaise: 0 | 1)
     const b = k.soft(iw / n - 0.02, 0.4, 0.17, m2, x, 0.44, zb + 0.27, 0.07); b.rotation.x = -0.14;
   }
   for (const x of [-1, 1]) k.box(0.05, 0.06, 0.05, mat(DARK), x * (w / 2 - 0.08), 0, zb + 0.08);
+}
+/** Placa de cantos totalmente redondos, centrada; UV em metros para a textura de palhinha. */
+function pill(w: number, h: number) {
+  const r = w / 2, y = Math.max(0, h / 2 - r), s = new THREE.Shape();
+  s.moveTo(-r, -y); s.absarc(0, -y, r, Math.PI, Math.PI * 2, false); s.lineTo(r, y); s.absarc(0, y, r, 0, Math.PI, false); s.closePath();
+  const g = new THREE.ShapeGeometry(s, 16), uv = g.attributes.uv, [sx, sy] = textures().palhinha.size;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / sx, uv.getY(i) / sy);
+  return g;
+}
+/** Ursinho sentado, de frente para +z; `s` é a altura. */
+function teddy(k: Kit, x: number, y: number, z: number, s: number, c: string) {
+  const m = mat(c, 1), b = (r: number, dx: number, dy: number, dz: number) => k.ball(r * s, m, x + dx * s, y + dy * s, z + dz * s);
+  b(0.27, 0, 0.27, 0); b(0.22, 0, 0.7, 0.03); k.ball(0.09 * s, mat(shade(c, 1.2), 1), x, y + 0.65 * s, z + 0.22 * s);
+  for (const e of [-1, 1]) { b(0.085, e * 0.18, 0.89, 0); b(0.1, e * 0.28, 0.36, 0.1); b(0.115, e * 0.18, 0.11, 0.24); }
 }
 function shelf(k: Kit, w: number, d: number, h: number, c: string, n: number, stuff: boolean) {
   const m = mat(c, 0.6), T = 0.022; for (const s of [-1, 1]) k.box(T, h, d, m, s * (w / 2 - T / 2)); k.box(w, h, 0.008, m, 0, 0, -d / 2 + 0.004);
