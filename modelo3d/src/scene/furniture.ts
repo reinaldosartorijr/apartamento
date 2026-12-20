@@ -150,7 +150,8 @@ const B: Record<TypeId, Build> = {
     const { w, d, h } = i; counter(k, i);
     k.box(0.46, 0.012, 0.34, mat(INOX, 0.3, 0.6), 0, h - 0.008, 0.02); k.box(0.4, 0.006, 0.28, mat('#6f7375', 0.35, 0.6), 0, h + 0.003, 0.02);
     k.cyl(0.012, 0.24, mat(INOX, 0.25, 0.7), 0, h, -d / 2 + 0.08); const a = k.add(new THREE.TorusGeometry(0.07, 0.011, 10, 20, Math.PI), mat(INOX, 0.25, 0.7), 0, h + 0.24, -d / 2 + 0.15); a.rotation.y = Math.PI / 2;
-    k.fronts(w * 0.36, h - 0.16, d / 2 - 0.04, 1, 4, mat(WHITE), 0.11, w * 0.32, 'barra'); k.fronts(w * 0.62, h - 0.16, d / 2 - 0.04, 2, 1, mat(WHITE), 0.11, -w * 0.18);
+    // De frente para a pia: gavetas à esquerda (-x), portas à direita.
+    k.fronts(w * 0.36, h - 0.16, d / 2 - 0.04, 1, 3, mat(WHITE), 0.11, -w * 0.32, 'barra'); k.fronts(w * 0.62, h - 0.16, d / 2 - 0.04, 2, 1, mat(WHITE), 0.11, w * 0.18);
   },
   'bancada-cooktop': (k, i) => { const { w, d, h } = i; counter(k, i); burners(k, w * 0.84, d * 0.78, h); oven(k, w * 0.82, h * 0.48, h * 0.32, d / 2 - 0.04); },
   balcao: (k, i) => { const { w, d, h } = i; counter(k, i); k.fronts(w, h - 0.16, d / 2 - 0.04, Math.max(1, Math.round(w / 0.42)), 1, mat(i.color), 0.11); },
