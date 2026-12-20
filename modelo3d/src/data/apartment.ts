@@ -16,6 +16,10 @@ export type WallKind = 'estrutural' | 'gesso' | 'acustica' | 'shaft';
 export interface Rect { x0: number; z0: number; x1: number; z1: number }
 export interface Box extends Rect { y0: number; y1: number }
 
+/** Aberturas da fachada que o cenário de conforto controla em conjunto. */
+export type OpeningGroup = 'quartos' | 'cozinha' | 'terraco';
+export const OPENING_GROUPS: OpeningGroup[] = ['quartos', 'cozinha', 'terraco'];
+
 export interface Opening {
   id: string;
   label: string;
@@ -31,6 +35,8 @@ export interface Opening {
   shutter?: boolean;
   /** Veneziana fixa de ventilação no topo. */
   grille?: boolean;
+  /** Grupo no cenário; só janelas e porta do terraço têm. */
+  group?: OpeningGroup;
 }
 
 export interface Wall extends Rect {
@@ -44,18 +50,18 @@ export interface Wall extends Rect {
 export const WALLS: Wall[] = [
   { id: 'divisa-esquerda', kind: 'estrutural', axis: 'z', x0: -0.14, z0: -0.14, x1: 0, z1: 4.19 },
   { id: 'fachada-as', kind: 'estrutural', axis: 'x', x0: 0, z0: -0.14, x1: 1.5, z1: 0,
-    openings: [{ id: 'janela-as', label: 'Janela da área de serviço', kind: 'janela', a: 0.4, b: 1.3, y0: 1.1, y1: 2.2, grille: true }] },
+    openings: [{ id: 'janela-as', label: 'Janela da área de serviço', kind: 'janela', a: 0.4, b: 1.3, y0: 1.1, y1: 2.2, grille: true, group: 'cozinha' }] },
   { id: 'fachada-estar', kind: 'estrutural', axis: 'x', x0: 1.645, z0: -0.14, x1: 4.045, z1: 0,
-    openings: [{ id: 'porta-terraco', label: 'Porta do terraço', kind: 'porta-vidro', a: 2.045, b: 3.645, y0: 0.08, y1: 2.15, startsOpen: true }] },
+    openings: [{ id: 'porta-terraco', label: 'Porta do terraço', kind: 'porta-vidro', a: 2.045, b: 3.645, y0: 0.08, y1: 2.15, startsOpen: true, group: 'terraco' }] },
   { id: 'terraco-esquerda', kind: 'estrutural', axis: 'z', x0: 1.5, z0: -1.09, x1: 1.645, z1: 0 },
   { id: 'divisoria-cozinha', kind: 'estrutural', axis: 'z', x0: 1.5, z0: 0, x1: 1.645, z1: 1.99 },
   { id: 'terraco-direita', kind: 'estrutural', axis: 'z', x0: 4.045, z0: -1.09, x1: 4.185, z1: -0.55 },
   { id: 'estar-dorm2', kind: 'estrutural', axis: 'z', x0: 4.045, z0: -0.55, x1: 4.185, z1: 1.79 },
   { id: 'fachada-dorm2', kind: 'estrutural', axis: 'x', x0: 4.185, z0: -0.69, x1: 6.435, z1: -0.55,
-    openings: [{ id: 'janela-dorm2', label: 'Janela do dormitório 2', kind: 'janela', a: 4.88, b: 6.09, y0: 1.0, y1: 2.2, shutter: true }] },
+    openings: [{ id: 'janela-dorm2', label: 'Janela do dormitório 2', kind: 'janela', a: 4.88, b: 6.09, y0: 1.0, y1: 2.2, shutter: true, group: 'quartos' }] },
   { id: 'dorm2-dorm1', kind: 'estrutural', axis: 'z', x0: 6.435, z0: -0.69, x1: 6.575, z1: 1.79 },
   { id: 'fachada-dorm1', kind: 'estrutural', axis: 'x', x0: 6.575, z0: -0.14, x1: 8.925, z1: 0,
-    openings: [{ id: 'janela-dorm1', label: 'Janela do dormitório 1', kind: 'janela', a: 7.125, b: 8.33, y0: 1.0, y1: 2.2, shutter: true }] },
+    openings: [{ id: 'janela-dorm1', label: 'Janela do dormitório 1', kind: 'janela', a: 7.125, b: 8.33, y0: 1.0, y1: 2.2, shutter: true, group: 'quartos' }] },
   { id: 'divisa-direita', kind: 'acustica', axis: 'z', x0: 8.925, z0: -0.14, x1: 9.065, z1: 2.84 },
   { id: 'divisa-direita-fim', kind: 'estrutural', axis: 'z', x0: 8.925, z0: 2.84, x1: 9.065, z1: 3.24 },
   { id: 'dorm1-fundo', kind: 'estrutural', axis: 'x', x0: 6.575, z0: 3.1, x1: 8.925, z1: 3.24 },

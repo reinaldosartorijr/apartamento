@@ -1,6 +1,6 @@
 /** Monta a casca do apartamento a partir dos dados: paredes, vãos, pisos, forros e esquadrias. */
 import * as THREE from 'three';
-import { BATH_CEILING, CEILING, CLADDINGS, PARAPET, ROOMS, SLABS, SOFFITS, WALLS, slidingPassage, wallBoxes, type Box, type Opening, type Wall, type WallKind } from '../data/apartment';
+import { BATH_CEILING, CEILING, CLADDINGS, PARAPET, ROOMS, SLABS, SOFFITS, WALLS, roomAt, slidingPassage, wallBoxes, type Box, type Opening, type OpeningGroup, type Wall, type WallKind } from '../data/apartment';
 import { CEILING_LIGHTS } from '../data/utilities';
 import { JAMB, doorGeometry } from '../editor/rules';
 import { ghost, glass, mat, texMat, texPlane, type TexName } from './materials';
@@ -13,7 +13,8 @@ const CAP = '#8f8a82';
 const FRAME = mat('#f7f7f5', 0.45), RAIL = mat('#3a3d43', 0.5, 0.3), STONE = mat('#2d2f33', 0.35);
 
 interface WallView { wall: Wall; full: THREE.Group; low: THREE.Group; lowered: boolean; back: boolean; front: boolean }
-interface DoorView { id: string; label: string; open: boolean; set(t: number): void; t: number; center: THREE.Vector3 }
+/** Porta ou janela. `open` é falso quando alguém a fechou; `plan` é o quanto o cenário a deixa abrir (só nas de correr, `slide`). */
+interface DoorView { id: string; label: string; open: boolean; plan: number; slide: boolean; group?: OpeningGroup; room?: string; set(t: number): void; t: number; center: THREE.Vector3 }
 
 function boxMesh(b: Box, m: THREE.Material | THREE.Material[]) {
   const o = new THREE.Mesh(new THREE.BoxGeometry(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0), m);
@@ -116,9 +117,10 @@ export class House {
     return g;
   }
 
-  private register(o: Opening, w: Wall, set: (t: number) => void) {
+  private register(o: Opening, w: Wall, set: (t: number) => void, slide = false) {
     const c = (o.a + o.b) / 2, n = w.axis === 'x' ? (w.z0 + w.z1) / 2 : (w.x0 + w.x1) / 2;
-    const d: DoorView = { id: o.id, label: o.label, open: !!o.startsOpen, t: o.startsOpen ? 1 : 0, set, center: w.axis === 'x' ? new THREE.Vector3(c, 1, n) : new THREE.Vector3(n, 1, c) };
+    const open = !!o.startsOpen || o.kind === 'janela';
+    const d: DoorView = { id: o.id, label: o.label, open, plan: 1, slide, group: o.group, room: o.kind === 'janela' ? roomAt(c, w.z1 + 0.1)?.id : undefined, t: open ? 1 : 0, set, center: w.axis === 'x' ? new THREE.Vector3(c, 1, n) : new THREE.Vector3(n, 1, c) };
     set(d.t); this.doors.set(o.id, d);
   }
 
@@ -151,7 +153,8 @@ export class House {
     }
     if (o.shutter) { this.bar(g, 0.03, W - 0.03, top - 0.16, top, 0.0, 0.11); top -= 0.16; }
     const b = o.y0 + 0.03, mid = W / 2;
-    this.sash(g, 0.03, mid + 0.02, b, top, 0.018); this.sash(g, mid - 0.02, W - 0.03, b, top, -0.014);
+    // Janela de correr: a folha de dentro corre por cima da outra. A planta não diz qual das duas é a móvel.
+    const leaf = new THREE.Group(); this.sash(leaf, 0.03, mid + 0.02, b, top, 0.018); g.add(leaf); this.sash(g, mid - 0.02, W - 0.03, b, top, -0.014);
     this.net(g, 0.02, W - 0.02, b, o.y1, -0.075);
     if (o.shutter) {
       const full = top - b, m = texMat('persiana').clone(); m.map = m.map!.clone(); m.map.needsUpdate = true;
@@ -159,6 +162,9 @@ export class House {
       const set = (v: number) => { const h = Math.max(0.001, full * v); s.scale.y = h; s.position.set(W / 2, top - h / 2, -0.045); s.visible = v > 0.01; m.map!.repeat.set(1, h / 0.05); };
       set(0); this.shutters.set(o.id, { closed: 0, target: 0, set });
     }
+    // O conjunto todo recebe o clique: visto de fora, a rede fica na frente do vidro.
+    g.traverse((c) => { c.userData.door = o.id; });
+    this.register(o, w, (t) => { leaf.position.x = t * (mid - 0.05); }, true);
     return g;
   }
 
@@ -169,7 +175,7 @@ export class House {
     this.sash(g, 0.03, mid + 0.03, b, top, -0.02, 0.05); this.bar(g, 0.08, mid - 0.02, rail, rail + 0.05, -0.02, 0.028);
     const leaf = new THREE.Group(); this.sash(leaf, 0, W - mid - 0.01, b, top, 0.018, 0.05); this.bar(leaf, 0.05, W - mid - 0.06, rail, rail + 0.05, 0.018, 0.028);
     leaf.traverse((c) => { c.userData.door = o.id; }); g.add(leaf);
-    this.register(o, w, (t) => { leaf.position.x = mid - 0.02 - t * (mid - 0.06); });
+    this.register(o, w, (t) => { leaf.position.x = mid - 0.02 - t * (mid - 0.06); }, true);
     return g;
   }
 
@@ -233,14 +239,21 @@ export class House {
   isLowered = (wallId: string) => !!this.walls.find((v) => v.wall.id === wallId)?.lowered;
 
   toggleDoor(id: string) { const d = this.doors.get(id); if (d) d.open = !d.open; return d; }
-  isOpen = (id: string) => !!this.doors.get(id)?.open;
+  /** Aberta o bastante para uma pessoa passar. */
+  isPassable = (id: string) => { const d = this.doors.get(id); return !!d?.open && d.plan === 1; };
+  /** Aplica o cenário às janelas e à porta do terraço. Retorna true se a passagem mudou. */
+  setWindows(share: Record<OpeningGroup, number>) { let pass = false; for (const d of this.doors.values()) { const plan = d.group ? share[d.group] : 1; if (d.plan === plan) continue; pass ||= (d.plan === 1) !== (plan === 1); d.plan = plan; } return pass; }
+  /** Desfaz os fechamentos por clique de um grupo, ou de todas as janelas e da porta do terraço. */
+  releaseWindows(g?: OpeningGroup) { for (const d of this.doors.values()) if (d.slide && (!g || d.group === g)) d.open = true; }
+  /** Janelas e porta do terraço fechadas por clique. */
+  get shutWindows() { return [...this.doors.values()].filter((d) => d.slide && !d.open).length; }
 
-  /** Anima portas e persianas. Retorna true enquanto houver movimento. */
+  /** Anima portas, janelas e persianas. Retorna true enquanto houver movimento. */
   update(dt: number): boolean {
     let moving = false;
     for (const d of this.doors.values()) {
-      const goal = d.open ? 1 : 0;
-      if (d.t !== goal) { d.t = goal > d.t ? Math.min(goal, d.t + dt * 2.4) : Math.max(goal, d.t - dt * 2.4); d.set(d.t * d.t * (3 - 2 * d.t)); moving = true; }
+      const goal = d.open ? d.plan : 0;
+      if (d.t !== goal) { d.t = goal > d.t ? Math.min(goal, d.t + dt * 2.4) : Math.max(goal, d.t - dt * 2.4); d.set(d.slide ? d.t : d.t * d.t * (3 - 2 * d.t)); moving = true; }
     }
     for (const s of this.shutters.values()) if (s.closed !== s.target) { s.closed = s.target > s.closed ? Math.min(s.target, s.closed + dt) : Math.max(s.target, s.closed - dt); s.set(s.closed); moving = true; }
     return moving;
