@@ -57,6 +57,15 @@ describe('móveis atuais', () => {
     expect(hitsWall(i)).toBe(false);
     expect(warnings(i, CURRENT_ITEMS)).toEqual([]);
   });
+  it('cozinha: armário sobre a geladeira vai da parede da entrada ao armário do micro-ondas', () => {
+    const room = ROOMS.find((r) => r.id === 'cozinha')!.rect, by = (n: string) => CURRENT_ITEMS.find((i) => i.name === n)!;
+    const over = by('Armário sobre a geladeira'), next = by('Armário sobre o micro-ondas'), fridge = CURRENT_ITEMS.find((i) => i.type === 'geladeira')!;
+    const z0 = (i: Item) => i.z - i.w / 2, z1 = (i: Item) => i.z + i.w / 2;
+    expect(z0(over)).toBeLessThanOrEqual(z0(fridge)); expect(z1(over)).toBeGreaterThanOrEqual(z1(fridge));
+    expect(over.y).toBeGreaterThan(fridge.y + fridge.h);
+    expect(z0(over)).toBeCloseTo(z1(next)); expect(room.z1 - z1(over)).toBeLessThan(0.02);
+    expect([over.type, over.y, over.h, over.d]).toEqual([next.type, next.y, next.h, next.d]);
+  });
   it('lavanderia: bancada contínua do cooktop à janela, com a máquina à direita', () => {
     const by = (t: string) => CURRENT_ITEMS.find((i) => i.type === t)!;
     const [cook, mid, tank, washer] = ['bancada-cooktop', 'balcao-nicho', 'bancada-tanque', 'lava-seca'].map(by);

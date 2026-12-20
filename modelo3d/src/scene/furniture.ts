@@ -197,6 +197,8 @@ const B: Record<TypeId, Build> = {
     k.cyl(0.012, 0.16, mat(INOX, 0.25, 0.7), 0, h, -d / 2 + 0.035); k.box(0.02, 0.02, 0.15, mat(INOX, 0.25, 0.7), 0, h + 0.15, -d / 2 + 0.1);
   },
   'armario-aereo': (k, { w, d, h }, c) => { k.box(w, h, d - 0.02, mat(shade(c, 0.95)), 0, 0, -0.01); k.fronts(w, h, d / 2 - 0.02, Math.max(1, Math.round(w / 0.42)), 1, mat(c), 0); },
+  // Porta única que abre para cima, com puxador embaixo no centro.
+  'armario-basculante': (k, { w, d, h }, c) => { k.box(w, h, d - 0.02, mat(shade(c, 0.95)), 0, 0, -0.01); k.box(w - 0.008, h - 0.008, 0.018, mat(c), 0, 0.004, d / 2 - 0.011); k.ball(0.013, mat(DARK, 0.4, 0.5), 0, 0.05, d / 2 + 0.008); },
   'nicho-microondas': (k, { w, d, h }, c) => {
     const m = mat(c), T = 0.018; k.box(w, T, d, m); k.box(w, T, d, m, 0, h - T); for (const x of [-w / 2 + T / 2, w / 2 - T / 2, w * 0.28]) k.box(T, h, d, m, x); k.box(w, h, 0.01, m, 0, 0, -d / 2 + 0.005);
     const mw = w * 0.72; k.soft(mw, h * 0.72, d - 0.05, mat('#e4e6e6', 0.35, 0.3), -w * 0.115, T, 0.01, 0.012); k.box(mw * 0.74, h * 0.55, 0.006, mat('#9aa5a8', 0.12, 0.4), -w * 0.115 - mw * 0.09, T + h * 0.08, d / 2 - 0.013);
