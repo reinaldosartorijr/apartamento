@@ -355,6 +355,12 @@ const B: Record<TypeId, Build> = {
   chuveiro: (k, { w, d, h }, c) => { const m = mat(c, 0.25, 0.7); k.box(0.03, 0.03, d - w / 2, m, 0, h - 0.03, -w / 4); k.box(w, 0.025, w, m, 0, 0, d / 2 - w / 2); k.box(w - 0.04, 0.004, w - 0.04, mat('#3a3d40'), 0, -0.002, d / 2 - w / 2); },
 
   'ventilador-teto': (k, { w, h }, c) => { const m = mat(c, 0.5); k.cyl(0.07, 0.05, m, 0, h - 0.05, 0, 0.055); k.cyl(0.015, h - 0.15, m, 0, 0.1); k.cyl(0.1, 0.1, m, 0, 0.02, 0, 0.08); k.ball(0.09, mat('#fff6df', 0.6, 0, '#ffe6b0'), 0, 0.02, 0, 1, 0.5, 1); rotor(k, w / 2, 3, mat(shade(c, 0.92), 0.6), [0, 0.07, 0], 'y', 0.13); },
+  // Base no teto, aro de luz e hélice exposta embaixo: a hélice é a parte mais baixa (y = 0).
+  'ventilador-plafon': (k, { w, h }, c) => {
+    const m = mat(c, 0.5), r = w / 2, y = h * 0.3, ring = h * 0.4, light = mat('#fff6df', 0.6, 0, '#ffe6b0');
+    k.cyl(r * 0.4, h - y - ring, m, 0, y + ring); k.cyl(r, ring, m, 0, y); k.cyl(r * 0.94, 0.006, light, 0, y - 0.005);
+    k.cyl(r * 0.16, y - 0.004, m, 0, 0.002); rotor(k, r * 0.86, 7, mat(shade(c, 0.78), 0.6), [0, 0.02, 0], 'y', w * 0.14);
+  },
   'ventilador-parede': (k, { w, d, h }, c) => { k.box(0.12, 0.18, 0.04, mat(c), 0, 0, -d / 2 + 0.02); const a = k.box(0.035, h * 0.45, 0.035, mat(c), 0, 0.08, -d / 2 + 0.07); a.rotation.x = 0.3; fanHead(k, Math.min(w, h) / 2 - 0.01, h - Math.min(w, h) / 2, d / 2 - 0.1, c); },
   'ventilador-coluna': (k, { w, h }, c) => { k.cyl(w * 0.45, 0.03, mat(c)); k.cyl(0.016, h - w / 2 - 0.03, mat(c), 0, 0.03, -0.04); fanHead(k, w / 2 - 0.01, h - w / 2, 0, c); },
   'ventilador-torre': (k, { w, h }, c) => { k.cyl(w / 2, 0.03, mat(c)); k.cyl(w * 0.3, h - 0.03, mat(c, 0.5), 0, 0.03); for (let y = 0.2; y < h - 0.15; y += 0.03) k.box(w * 0.34, 0.01, 0.01, mat('#777b80'), 0, y, w * 0.28); },

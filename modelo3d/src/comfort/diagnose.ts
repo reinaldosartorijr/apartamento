@@ -67,7 +67,7 @@ function pocketFindings(a: Base): Finding[] {
     const total = (f: (s: Step) => Float32Array) => recent.reduce((t, q) => t + p.cells.reduce((w, c) => w + f(q)[c], 0), 0) / recent.length;
     const sun = total((q) => q.src.sunMass) + total((q) => q.src.sunAir), gear = total((q) => q.src.gear);
     const devices = [...new Set(items.flatMap((i) => (HEAT[i.type] ?? []).filter((h) => h.watts > 0 && recent.some((q) => duty(h, q.hour, 0.25) > 0)).filter(() => around(a.grid, i).some((c) => zone.has(c))).map((h) => h.what)))];
-    const fan = items.find((i) => (JETS[i.type] || i.type === 'ventilador-teto') && roomAt(i.x, i.z) === r), glass = GLAZED.find((q) => q.room === r.id), lower = glass?.o.shutter ? lowerTip(sunniest(a, glass.o.id).shutters) : null;
+    const fan = items.find((i) => (JETS[i.type] || typeOf(i.type).ceilingFan) && roomAt(i.x, i.z) === r), glass = GLAZED.find((q) => q.room === r.id), lower = glass?.o.shutter ? lowerTip(sunniest(a, glass.o.id).shutters) : null;
     let cause: string, tip: string;
     const air = fan && !scenario.fans ? 'Ligue o ventilador deste cômodo.' : fan ? `O ar do ${nameOf(fan).toLowerCase()} não chega aqui: teste outro ângulo ou lugar.` : r.id === 'banho' ? (scenario.exhaust ? 'Deixe a porta aberta para o exaustor puxar ar da casa.' : 'Deixe a porta aberta e ligue o exaustor durante e depois do banho.') : 'Teste um circulador ou ventilador de teto neste cômodo.';
     if (sun > gear && sun > 15) {

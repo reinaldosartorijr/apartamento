@@ -59,6 +59,10 @@ describe('conforto: grade e ar', () => {
     const at = (rot: number, z: number) => { const g = grid(), v = velocity(g, [[fanFlow(g, [make('ventilador-coluna', 7.75, 1.5, { rot })]).flow, 1]]); return v.w[cellAt(7.75, z)]; };
     expect(at(0, 2.2)).toBeGreaterThan(0.5); expect(at(180, 0.8)).toBeLessThan(-0.5);
   });
+  it('ventilador compacto sopra sob as pás e alcança menos que o de 1,10 m', () => {
+    const at = (type: 'ventilador-teto' | 'ventilador-plafon', x: number) => fanFlow(grid(), [make(type, 7.75, 1.27)]).mix[cellAt(x, 1.27)];
+    expect(at('ventilador-plafon', 7.75)).toBeCloseTo(0.9); expect(at('ventilador-plafon', 8.5)).toBeGreaterThan(0.3); expect(at('ventilador-plafon', 8.5)).toBeLessThan(at('ventilador-teto', 8.5));
+  });
   it('ar do ventilador de teto passa pela porta aberta, perde força e para na porta fechada', () => {
     const fan = [make('ventilador-teto', 7.75, 1.27, { y: 2.2 })], at = (isOpen: (id: string) => boolean) => { const g = grid({ isOpen }), f = fanFlow(g, fan), v = velocity(g, [[f.flow, 1]]); return { mix: f.mix, flow: (x: number, z: number) => Math.hypot(v.u[cellAt(x, z)], v.w[cellAt(x, z)]) }; };
     const open = at(inner), shut = at((id) => inner(id) && id !== 'porta-dorm1');

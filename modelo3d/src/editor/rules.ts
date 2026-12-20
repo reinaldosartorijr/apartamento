@@ -95,7 +95,7 @@ export function warnings(i: Item, all: Item[]): string[] {
   if (!roomAt(i.x, i.z)) out.push('Está fora dos cômodos.');
   for (const o of all) if (o.id !== i.id && itemsOverlap(i, o)) out.push(`Sobrepõe: ${o.name ?? typeOf(o.type).label}.`);
   for (const { wall, o } of DOORS) if (blocksDoor(i, wall, o)) out.push(`Atrapalha a abertura: ${o.label}.`);
-  if (i.type === 'ventilador-teto' && i.y < BLADE_MIN)
+  if (t.ceilingFan && i.y < BLADE_MIN - 0.001)
     out.push(`Pás a ${i.y.toFixed(2).replace('.', ',')} m do piso. Fabricantes costumam pedir ${BLADE_MIN.toFixed(2).replace('.', ',')} m ou mais: confira o manual.`);
   if (t.mount === 'teto' && i.y + i.h > CEILING + 0.001) out.push('Passa do teto.');
   return out;
