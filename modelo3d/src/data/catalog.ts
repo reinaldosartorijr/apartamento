@@ -57,6 +57,7 @@ export const CATALOG = {
   'balcao-nicho': t('Balcão com nicho e porta', 'Cozinha e serviço', 0.6, 0.55, 0.92, '#f3f2ee', 'piso', { table: true }),
   'bancada-tanque': t('Bancada com tanque', 'Cozinha e serviço', 0.75, 0.45, 0.92, '#f4f4f2', 'piso', { table: true }),
   'armario-aereo': t('Armário aéreo', 'Cozinha e serviço', 1.2, 0.35, 0.75, '#f3f2ee', 'parede', { y: 1.45 }),
+  'armario-basculante': t('Armário aéreo basculante', 'Cozinha e serviço', 0.77, 0.35, 0.4, '#f3f2ee', 'parede', { y: 1.88 }),
   'nicho-microondas': t('Nicho com micro-ondas', 'Cozinha e serviço', 0.75, 0.38, 0.42, '#f3f2ee', 'parede', { y: 1.45 }),
   'prateleira': t('Prateleira', 'Cozinha e serviço', 0.8, 0.22, 0.04, '#c8975f', 'parede', { y: 1.5 }),
 
