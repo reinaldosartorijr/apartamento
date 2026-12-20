@@ -15,6 +15,8 @@ export interface ItemType {
   /** Pode encaixar sob mesas sem aviso. */
   tucks?: boolean;
   table?: boolean;
+  /** Ventilador de teto: troca a luminária do ponto, sopra para baixo e tem altura mínima das pás. A base do item é a parte mais baixa. */
+  ceilingFan?: boolean;
 }
 
 const t = (label: string, cat: Category, w: number, d: number, h: number, color: string, mount: Mount = 'piso', extra: Partial<ItemType> = {}): ItemType =>
@@ -86,7 +88,8 @@ export const CATALOG = {
   'box': t('Box de vidro', 'Banho', 0.9, 0.04, 1.9, '#1f2023'),
   'chuveiro': t('Chuveiro', 'Banho', 0.25, 0.4, 0.1, '#c5c8ca', 'parede', { y: 2.02, soft: true }),
 
-  'ventilador-teto': t('Ventilador de teto', 'Conforto térmico', 1.1, 1.1, 0.3, '#f1efea', 'teto'),
+  'ventilador-teto': t('Ventilador de teto', 'Conforto térmico', 1.1, 1.1, 0.3, '#f1efea', 'teto', { ceilingFan: true }),
+  'ventilador-plafon': t('Ventilador de teto compacto', 'Conforto térmico', 0.5, 0.5, 0.2, '#f1efea', 'teto', { ceilingFan: true }),
   'ventilador-parede': t('Ventilador de parede', 'Conforto térmico', 0.5, 0.35, 0.55, '#26282d', 'parede', { y: 1.75 }),
   'ventilador-coluna': t('Ventilador de coluna', 'Conforto térmico', 0.42, 0.42, 1.25, '#1f2023'),
   'ventilador-torre': t('Ventilador torre', 'Conforto térmico', 0.28, 0.28, 1.0, '#33353a'),

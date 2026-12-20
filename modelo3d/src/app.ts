@@ -100,7 +100,7 @@ export class App {
       else { if (v) { this.items.remove(v.group); disposeItem(v.group); } this.views.set(i.id, this.view(i)); }
     }
     for (const [id, v] of this.views) if (!seen.has(id)) { this.items.remove(v.group); disposeItem(v.group); this.views.delete(id); }
-    this.house.setFans(new Set(this.store.items.filter((i) => i.type === 'ventilador-teto').map((i) => `${i.x},${i.z}`)));
+    this.house.setFans(new Set(this.store.items.filter((i) => typeOf(i.type).ceilingFan).map((i) => `${i.x},${i.z}`)));
     this.refreshSolids(); this.refreshHidden(); this.refreshOutline(); this.dirty();
   }
   refreshSolids() { this.solids = walkSolids(this.showItems ? this.store.items : [], this.house.isPassable); }

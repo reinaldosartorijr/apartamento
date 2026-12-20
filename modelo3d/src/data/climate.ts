@@ -126,7 +126,7 @@ export const AIR_BLOCK: Partial<Record<TypeId, number>> = {
   'cama-casal': 0.5, 'cama-solteiro': 0.6, 'cama-box': 0.8, 'mini-cama': 0.6, berco: 0.5, sofa: 0.65, 'sofa-chaise': 0.65, poltrona: 0.6,
   'mesa-jantar': 0.1, 'mesa-redonda': 0.1, 'mesa-dobravel': 0.1, 'mesa-centro': 0.2, 'mesa-infantil': 0.1, escrivaninha: 0.15,
   cadeira: 0.3, banqueta: 0.2, 'cadeira-gamer': 0.4, 'cadeira-infantil': 0.3, planta: 0.6, luminaria: 0.05, fruteira: 0.4, 'bancada-vazada': 0.6,
-  'ventilador-coluna': 0.1, 'ventilador-torre': 0.3, 'ventilador-parede': 0.2, circulador: 0.3, 'ventilador-teto': 0, lavatorio: 0.7, monitor: 0.5,
+  'ventilador-coluna': 0.1, 'ventilador-torre': 0.3, 'ventilador-parede': 0.2, circulador: 0.3, 'ventilador-teto': 0, 'ventilador-plafon': 0, lavatorio: 0.7, monitor: 0.5,
 };
 
 /** Proteções internas: sol que atravessa, sol que vira calor junto à janela e quanto do ar passa. */

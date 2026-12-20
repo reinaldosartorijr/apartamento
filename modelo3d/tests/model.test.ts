@@ -191,6 +191,13 @@ describe('editor', () => {
     expect([f.x, f.z]).toEqual([7.75, 1.27]); expect(f.y + f.h).toBeCloseTo(CEILING);
     expect(warnings(f, []).join()).toContain('Pás a 2,20 m');
   });
+  it('ventilador compacto fica com as pás a 2,30 m, sem aviso, e avisa se for mais alto', () => {
+    for (const [x, z] of [[7.75, 1.27], [5.31, 0.57], [2.85, 3.12], [2.85, 1.03]]) {
+      const f = snap(make('ventilador-plafon'), x, z, []);
+      expect([f.x, f.z]).toEqual([x, z]); expect(f.y).toBeCloseTo(2.3); expect(warnings(f, CURRENT_ITEMS)).toEqual([]);
+    }
+    expect(warnings(snap(make('ventilador-plafon', 7.75, 1.27, { h: 0.23 }), 7.75, 1.27, []), []).join()).toContain('Pás a 2,27 m');
+  });
   it('TV apoia no rack', () => {
     const rack = { ...make('rack', 3, 1), id: 'r' };
     expect(snap(make('tv'), 3, 1, [rack]).y).toBeCloseTo(0.5);

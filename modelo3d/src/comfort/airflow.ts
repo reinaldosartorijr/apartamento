@@ -4,6 +4,7 @@
  * É uma aproximação para comparar disposições, não uma simulação de túnel de vento.
  */
 import { ROOMS } from '../data/apartment';
+import { typeOf } from '../data/catalog';
 import { EXHAUST, JETS, SPILL, WIND_ANGLE, WIND_SPEED, type Scenario } from '../data/climate';
 import type { Item } from '../data/currentLayout';
 import { POINTS } from '../data/utilities';
@@ -170,7 +171,7 @@ export function fanFlow(g: Grid, items: Item[]): { flow: Flow; mix: Float32Array
         const v = jetSpeed(i, cx(c), cz(c)); if (v < 0.03 || from < 0 || !sight(g, from, c)) continue;
         ux[c] += v * dx; uz[c] += v * dz;
       }
-    } else if (i.type === 'ventilador-teto') {
+    } else if (typeOf(i.type).ceilingFan) {
       const home = cellAt(i.x, i.z), R = i.w / 2; if (home < 0) continue; any = true;
       for (let c = 0; c < N; c++) if (g.air[c] && g.room[c] === g.room[home]) {
         const x = cx(c) - i.x, z = cz(c) - i.z, r = Math.hypot(x, z) || 0.01, v = r < R * 1.2 ? 0.9 : Math.max(0.15, 0.9 - 0.45 * (r - R * 1.2));
