@@ -58,6 +58,8 @@ export class Store {
   deleteActive() { if (this.active === BASE) return; delete this.layouts[this.active]; this.open(BASE); }
   /** Volta aos móveis originais; pode ser desfeito. */
   restore() { this.commit(clone(CURRENT_ITEMS)); }
+  /** Abre uma ideia pronta como layout novo; o original não muda. */
+  addIdea(name: string, items: Item[]) { const n = this.freeName(name); this.layouts[n] = clone(items); this.open(n); return n; }
   import(text: string) { const l = importLayout(text), n = this.freeName(l.name); this.layouts[n] = l.items; this.open(n); return n; }
   export() { return exportLayout(this.active, this.items); }
 }

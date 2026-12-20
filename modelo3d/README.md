@@ -50,6 +50,25 @@ Para simular o dia de hoje, escolha a data de hoje na barra do sol e, em **Cená
 
 Temperatura do dia, vento, vazão do exaustor, alcance do ventilador pelas portas, potência e horário dos aparelhos são **estimados** e ficam em `src/data/climate.ts`. Não encontrei dado confirmado do vento da região. Para conferir, deixe um termômetro na escrivaninha e outro no dormitório 1 por alguns dias e compare os horários de pico.
 
+### Ideia pronta: mais fresco
+
+**Layout > Ideia pronta: mais fresco** cria o layout "Mais fresco" (o "Atual" não muda), liga o Conforto e troca o cenário. Em **Conforto > Cenário**, **Usar o plano mais fresco** troca só o cenário, sem mexer nos móveis. Dia, vento e temperatura informada ficam como estavam.
+
+O plano:
+
+- janelas e porta do terraço abertas só das 20h às 10h;
+- persianas dos quartos descidas das 5h às 18h;
+- ventiladores ligados e exaustor desligado.
+
+Os móveis são os de hoje, mais:
+
+- 8 ventiladores de teto compactos, um em cada ponto de luz menos o do banho (no banho o forro deixaria as pás baixas demais);
+- 4 climatizadores evaporativos: escrivaninha, estar, dormitório 1 e dormitório 2;
+- um circulador na escrivaninha e um ventilador de parede na cabeceira da cama;
+- uma cortina blackout cobrindo toda a porta do terraço, no lugar das duas cortinas finas.
+
+Na simulação do 21 de dezembro, num dia típico, a média dos cômodos cai de 27,7 °C para 23,6 °C e o pico cai de 31,1 °C para 25,3 °C. Num dia muito quente, a média cai de 32,4 °C para 27,7 °C. Os climatizadores são o que mais esfria, seguidos dos ventiladores de teto. Os dois valores são estimados, e o climatizador também deixa o ar mais úmido. Fechar as janelas de dia só ajuda com tudo isso instalado: sem os aparelhos, é melhor deixar tudo aberto e só descer as persianas de manhã. Testei e descartei rolô na janela da área de serviço e blackout nos quartos, porque seguram o ar. A cortina do terraço o modelo trata como sempre fechada: na prática, feche-a nas horas de sol.
+
 ## Móveis do quarto infantil
 
 No catálogo, em **Quarto**, com as medidas que você informou:

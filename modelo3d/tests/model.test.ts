@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CEILING, CLADDINGS, ROOMS, SLABS, WALLS, roomAt } from '../src/data/apartment';
 import { CURRENT_ITEMS, type Item } from '../src/data/currentLayout';
 import { CATALOG, typeOf } from '../src/data/catalog';
+import { COOL_ITEMS } from '../src/data/ideas';
 import { CEILING_LIGHTS, POINTS } from '../src/data/utilities';
 import { SITE } from '../src/data/site';
 import { DOORS, SOLIDS, WALKER_RADIUS, blocksDoor, doorGeometry, freeSpot, hitsWall, isFree, itemsOverlap, resolve, snap, walkSolids, warnings } from '../src/editor/rules';
@@ -117,6 +118,15 @@ describe('móveis atuais', () => {
     const reached = new Set(walkable(CURRENT_ITEMS).map(([x, z]) => roomAt(x, z)?.id).filter(Boolean));
     expect([...reached].sort()).toEqual(ROOMS.map((r) => r.id).sort());
     expect(reached.size).toBe(7);
+  });
+  it.each(COOL_ITEMS.map((i) => [i.name ?? typeOf(i.type).label, i] as const))('ideia mais fresca: %s sem conflito', (_, i) => {
+    expect(warnings(i, COOL_ITEMS)).toEqual([]);
+  });
+  it('ideia mais fresca: ids únicos, todos os cômodos a pé e arquivo que volta igual', () => {
+    expect(new Set(COOL_ITEMS.map((i) => i.id)).size).toBe(COOL_ITEMS.length);
+    const reached = new Set(walkable(COOL_ITEMS).map(([x, z]) => roomAt(x, z)?.id).filter(Boolean));
+    expect([...reached].sort()).toEqual(ROOMS.map((r) => r.id).sort());
+    expect(importLayout(exportLayout('Mais fresco', COOL_ITEMS))).toEqual({ name: 'Mais fresco', items: COOL_ITEMS });
   });
   it('dormitório 2: guarda-roupa no canto da janela, seguido do armário e da estante sobre o berço', () => {
     const room = ROOMS.find((r) => r.id === 'dorm2')!.rect, by = (n: string) => CURRENT_ITEMS.find((i) => i.name === n)!;

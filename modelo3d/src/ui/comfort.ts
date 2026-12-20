@@ -4,6 +4,7 @@ import { OPENING_GROUPS } from '../data/apartment';
 import { GROUP_LABEL } from '../comfort/diagnose';
 import type { RoomDay } from '../comfort/index';
 import type { App } from '../app';
+import { COOL_SCENARIO } from '../data/ideas';
 import type { LayerId } from '../modes/comfort';
 import { RAMP, SPAN } from '../scene/comfort';
 import { fmtHour } from '../sun/sun';
@@ -77,6 +78,8 @@ export function comfortPanel(app: App): HTMLElement {
   const ownShutters = own((s) => s.shutters === 'horario', hourPick('Desce às', (s) => s.shutFrom, (shutFrom) => C.setScenario({ shutFrom })), hourPick('Sobe às', (s) => s.shutTo, (shutTo) => C.setScenario({ shutTo })),
     pick<ShutterDrop>('Altura', (s) => s.drop, (drop) => ({ drop }), [['total', 'Inteira'], ['metade', 'Até a metade']]));
   const reset = btn('Restaurar cenário padrão', () => app.resetScenario(), { title: 'Volta dia, temperatura, janelas, porta do terraço, persianas, vento, ventiladores e exaustor. Não mexe nos móveis, nas outras portas nem na data.' }); sync.push(() => { reset.disabled = C.isDefault && !app.house.shutWindows; });
+  const cool = btn('Usar o plano mais fresco', () => app.applyCoolScenario(), { title: 'Janelas das 20h às 10h, persianas das 5h às 18h, ventiladores ligados e exaustor desligado. Não mexe nos móveis, no dia nem no vento.' });
+  sync.push(() => { const s = C.scenario; cool.disabled = (Object.keys(COOL_SCENARIO) as (keyof typeof COOL_SCENARIO)[]).every((k) => JSON.stringify(s[k]) === JSON.stringify(COOL_SCENARIO[k])) && !app.house.shutWindows; });
   const scenario = h('details', {}, h('summary', {}, 'Cenário'),
     pick<DayKind>('Dia', (s) => s.day, (day) => ({ day }), [['tipico', 'Típico da estação'], ['quente', 'Muito quente']]),
     h('label', { class: 'pick' }, 'Temperatura', tempMode), tempFields, tempOff,
@@ -85,7 +88,7 @@ export function comfortPanel(app: App): HTMLElement {
     pick<WindKind>('Vento', (s) => s.wind, (wind) => ({ wind }), [speed('fraco', 'Fraco'), speed('medio', 'Médio'), speed('forte', 'Forte')]),
     pick<WindFrom>('Vem', (s) => s.from, (from) => ({ from }), [['frente', 'De frente para a fachada'], ['frente-esquerda', 'Da frente, à esquerda'], ['esquerda', 'Da esquerda da planta'], ['frente-direita', 'Da frente, à direita'], ['direita', 'Da direita da planta'], ['fundos', 'Dos fundos']]),
     pick<'on' | 'off'>('Ventiladores', (s) => (s.fans ? 'on' : 'off'), (v) => ({ fans: v === 'on' }), [['on', 'Ligados'], ['off', 'Desligados']]),
-    pick<'on' | 'off'>('Exaustor do banho', (s) => (s.exhaust ? 'on' : 'off'), (v) => ({ exhaust: v === 'on' }), [['off', 'Desligado'], ['on', 'Ligado o dia todo']]), reset);
+    pick<'on' | 'off'>('Exaustor do banho', (s) => (s.exhaust ? 'on' : 'off'), (v) => ({ exhaust: v === 'on' }), [['off', 'Desligado'], ['on', 'Ligado o dia todo']]), cool, reset);
   const rooms = h('div', { class: 'rooms-heat' }), findings = h('ol', { class: 'findings' }), cursors: { line: SVGElement; val: HTMLElement; r: RoomDay }[] = [];
 
   const body = h('div', { hidden: true }, now, h('h3', {}, 'Cômodos ao longo do dia'), rooms, h('h3', {}, 'Diagnóstico'), findings);

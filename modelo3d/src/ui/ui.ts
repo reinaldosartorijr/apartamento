@@ -2,6 +2,7 @@
 import { ROOMS, roomAt } from '../data/apartment';
 import { CATALOG, CATEGORIES, typeOf, type TypeId } from '../data/catalog';
 import type { Item } from '../data/currentLayout';
+import { COOL_ITEMS } from '../data/ideas';
 import { SITE } from '../data/site';
 import { warnings } from '../editor/rules';
 import { BASE } from '../editor/store';
@@ -35,6 +36,10 @@ export function mountUI(root: HTMLElement, app: App) {
   const menu = h('details', { class: 'menu' }, h('summary', {}, 'Layout'), h('div', { class: 'pop' },
     btn('Exportar arquivo', save), btn('Importar arquivo', () => file.click()),
     btn('Restaurar móveis originais', () => { S.restore(); say('Móveis originais de volta. Use Desfazer para voltar atrás.'); }),
+    btn('Ideia pronta: mais fresco', () => {
+      const n = S.addIdea('Mais fresco', COOL_ITEMS); app.applyCoolScenario(); if (!app.comfort.on) app.comfort.toggle(true); tab(2); refresh(); menu.open = false;
+      say(`Layout "${n}" criado e cenário trocado: janelas das 20h às 10h, persianas das 5h às 18h. Volte em Conforto > Restaurar cenário padrão.`);
+    }, { title: 'Ventiladores de teto, climatizadores e blackout, mais o plano de janelas e persianas que deixou a casa mais fresca na simulação' }),
   ));
   let armed = 0;
   const del = btn('Excluir este layout', () => {
