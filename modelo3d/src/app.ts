@@ -7,7 +7,7 @@ import { ROOMS, WALLS, roomAt } from './data/apartment';
 import { CATALOG, typeOf, type TypeId } from './data/catalog';
 import type { Item } from './data/currentLayout';
 import { SITE } from './data/site';
-import { corners, hitsWall, itemsOverlap, riders, snap, walkSolids, warnings, type Pt } from './editor/rules';
+import { corners, freeSpot, hitsWall, itemsOverlap, riders, snap, walkSolids, warnings, type Pt } from './editor/rules';
 import { Store, newId } from './editor/store';
 import { Walk } from './modes/walk';
 import { Exterior } from './scene/exterior';
@@ -190,7 +190,7 @@ export class App {
   }
   goTo(roomId: string) {
     const r = ROOMS.find((r) => r.id === roomId); if (!r) return;
-    if (this.mode === 'caminhar') { this.walk.x = r.spot.x; this.walk.z = r.spot.z; }
+    if (this.mode === 'caminhar') [this.walk.x, this.walk.z] = freeSpot(r, this.solids);
     else { const d = new THREE.Vector3(0.16, 1, 0.42).setLength(8); this.orbit.target.set((r.rect.x0 + r.rect.x1) / 2, 0, (r.rect.z0 + r.rect.z1) / 2); this.topCam.position.copy(this.orbit.target).add(d); }
   }
   topView() { this.fit(0, 17.5, 0.01); }

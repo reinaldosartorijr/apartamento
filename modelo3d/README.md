@@ -24,6 +24,19 @@ Modelo do apartamento (Torre 2, final 10) feito a partir da planta em PDF, com a
 
 As mudanças são gravadas no navegador. Use **Nova ideia** para experimentar sem mexer no layout "Atual" e **Layout > Exportar arquivo** para guardar uma cópia.
 
+## Móveis do quarto infantil
+
+No catálogo, em **Quarto**, com as medidas que você informou:
+
+| Móvel | Largura × profundidade × altura |
+|---|---|
+| Box de solteiro com grade | 188 × 88 × 60 cm (altura a definir) |
+| Cama infantil com grade | 194 × 95 × 60 cm |
+| Guarda-roupa de palhinha, 6 portas | 178,5 × 45 × 200 cm |
+| Estante de aço vermelha | 77 × 25 × 77 cm |
+
+Mesa e cadeira infantil, caminhão porta-carrinhos e cesto têm medidas de referência: confira antes de comprar.
+
 ## O que conferir com trena
 
 As paredes seguem as cotas da planta. O que segue é **estimativa**:

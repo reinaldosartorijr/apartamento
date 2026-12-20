@@ -1,5 +1,5 @@
 /** Regras puras de encaixe, sobreposição e circulação. Sem dependência da cena. */
-import { CEILING, PARAPET, ROOMS, SOFFITS, WALLS, roomAt, slidingPassage, wallBoxes, type Box, type Opening, type Rect, type Wall } from '../data/apartment';
+import { CEILING, PARAPET, ROOMS, SOFFITS, WALLS, roomAt, slidingPassage, wallBoxes, type Box, type Opening, type Rect, type Room, type Wall } from '../data/apartment';
 import { typeOf } from '../data/catalog';
 import type { Item } from '../data/currentLayout';
 import { CEILING_LIGHTS } from '../data/utilities';
@@ -60,10 +60,12 @@ export function itemsOverlap(a: Item, b: Item): boolean {
   return vertical(a.y, a.y + a.h, b.y, b.y + b.h) && touches(footprint(a, TOL), footprint(b, TOL));
 }
 
-/** Dobradiça, folha fechada e folha aberta de uma porta de giro. */
+/** Largura do batente de cada lado do vão, medida no desenho da planta. */
+export const JAMB = 0.045;
+/** Dobradiça, folha fechada e folha aberta de uma porta de giro, já descontado o batente. */
 export function doorGeometry(w: Wall, o: Opening) {
   const x = w.axis === 'x';
-  const len = o.b - o.a, hingeAt = o.hinge === 'b' ? o.b : o.a, dir = o.hinge === 'b' ? -1 : 1;
+  const len = o.b - o.a - 2 * JAMB, dir = o.hinge === 'b' ? -1 : 1, hingeAt = (o.hinge === 'b' ? o.b : o.a) + dir * JAMB;
   const face = x ? (o.swing === 1 ? w.z1 : w.z0) : (o.swing === 1 ? w.x1 : w.x0);
   const hinge: Pt = x ? [hingeAt, face] : [face, hingeAt];
   const closed: Pt = x ? [dir, 0] : [0, dir];
@@ -71,14 +73,18 @@ export function doorGeometry(w: Wall, o: Opening) {
   return { len, hinge, closed, open };
 }
 
+/** Área varrida pela folha, da porta fechada à aberta (setor de 90°, convexo). */
+export function doorSweep(w: Wall, o: Opening): Pt[] {
+  const g = doorGeometry(w, o), out: Pt[] = [g.hinge];
+  for (let a = 0; a <= 90; a += 3) {
+    const c = g.len * Math.cos(a * R), s = g.len * Math.sin(a * R);
+    out.push([g.hinge[0] + c * g.closed[0] + s * g.open[0], g.hinge[1] + c * g.closed[1] + s * g.open[1]]);
+  }
+  return out;
+}
 export function blocksDoor(i: Item, w: Wall, o: Opening): boolean {
   if (o.kind !== 'porta' || typeOf(i.type).soft || i.y > o.y1 || i.y + i.h < 0.03) return false;
-  const g = doorGeometry(w, o);
-  for (let r = 0.1; r <= g.len - 0.02; r += 0.05) for (let a = 0; a <= 90; a += 6) {
-    const c = Math.cos(a * R), s = Math.sin(a * R);
-    if (inside(i, g.hinge[0] + r * (c * g.closed[0] + s * g.open[0]), g.hinge[1] + r * (c * g.closed[1] + s * g.open[1]))) return true;
-  }
-  return false;
+  return touches(footprint(i), [doorSweep(w, o)]);
 }
 
 export const BLADE_MIN = 2.3;
@@ -195,3 +201,13 @@ export const isFree = (x: number, z: number, solids: Pt[][], r = WALKER_RADIUS) 
   const [a, b] = resolve(x, z, solids, r);
   return Math.hypot(a - x, b - z) < 1e-4;
 };
+/** Ponto livre mais próximo da referência do cômodo, para não surgir dentro de um móvel. */
+export function freeSpot({ rect: r, spot }: Room, solids: Pt[][]): Pt {
+  let best: Pt = [spot.x, spot.z], bd = Infinity;
+  if (isFree(spot.x, spot.z, solids)) return best;
+  for (let x = r.x0; x <= r.x1; x += 0.04) for (let z = r.z0; z <= r.z1; z += 0.04) {
+    const d = Math.hypot(x - spot.x, z - spot.z);
+    if (d < bd && isFree(x, z, solids)) { bd = d; best = [x, z]; }
+  }
+  return best;
+}
