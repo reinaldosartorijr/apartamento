@@ -171,6 +171,22 @@ const B: Record<TypeId, Build> = {
     for (let x = -iw / 2 + step / 2; x < iw / 2; x += step) k.box(0.013, ph, 0.004, f, x, y0, split);
     for (let y = y0; y < y0 + ph; y += step) k.box(iw, 0.013, 0.004, f, 0, y, split);
   },
+  // Carrinho com dois cestos de tela; o tampo se apoia nas alças laterais.
+  fruteira: (k, { w, d, h }, c) => {
+    const f = mat(WHITE, 0.45), wheel = mat(BLACK, 0.6), T = 0.018, R = 0.025, H = h - 0.02, bw = w - 0.04, bd = d - 0.05, x0 = bw / 2 - T / 2, z0 = bd / 2 - T / 2;
+    k.soft(w, 0.02, d, mat(c, 0.55), 0, H, 0, 0.008);
+    for (const a of [-1, 1]) {
+      for (const b of [-1, 1]) { k.cyl(T / 2, H - 2 * R, f, a * x0, 2 * R, b * z0); const r = k.add(new THREE.CylinderGeometry(R, R, 0.02, 16), wheel, a * x0, R, b * z0); r.rotation.x = Math.PI / 2; }
+      k.box(T, T, bd, f, a * x0, H - T);
+    }
+    const fruit = ['#e0902f', '#7a3350', '#c9b23a', '#e0902f', '#6f9a3c'], step = 0.03;
+    [h * 0.2, h * 0.52].forEach((y, n) => {
+      for (const s of [-1, 1]) { k.box(bw, 0.045, 0.006, f, 0, y, s * (bd / 2 - 0.003)); k.box(0.006, 0.045, bd, f, s * (bw / 2 - 0.003), y); }
+      for (let x = -bw / 2 + step; x < bw / 2; x += step) k.box(0.005, 0.003, bd, f, x, y);
+      for (let z = -bd / 2 + step; z < bd / 2; z += step) k.box(bw, 0.003, 0.005, f, 0, y, z);
+      fruit.forEach((o, i) => k.ball(0.034, mat(fruit[(i + n * 2) % fruit.length], 0.7), (i - 2) * bw * 0.18, y + 0.037, (i % 2 ? 1 : -1) * bd * 0.2));
+    });
+  },
   fogao: (k, { w, d, h }, c) => { k.box(w, h - 0.05, d, mat(c, 0.35, 0.2), 0, 0.05); burners(k, w * 0.94, d * 0.8, h); oven(k, w * 0.86, h * 0.5, h * 0.16, d / 2); for (let i = 0; i < 5; i++) { const b = k.add(new THREE.CylinderGeometry(0.016, 0.016, 0.03, 12), mat(DARK), (i - 2) * w * 0.16, h - 0.1, d / 2 + 0.012); b.rotation.x = Math.PI / 2; } },
   'lava-seca': (k, { w, d, h }, c) => {
     k.soft(w, h, d - 0.03, mat(c, 0.4, 0.35), 0, 0, -0.015, 0.015); k.box(w - 0.04, 0.1, 0.01, mat(shade(c, 1.15), 0.4, 0.3), 0, h - 0.13, d / 2 - 0.03);
