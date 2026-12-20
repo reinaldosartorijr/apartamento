@@ -51,6 +51,7 @@ export const CATALOG = {
   'balcao': t('Balcão com portas', 'Cozinha e serviço', 0.8, 0.5, 0.92, '#f3f2ee', 'piso', { table: true }),
   'bancada-apoio': t('Bancada de apoio', 'Cozinha e serviço', 0.9, 0.35, 0.9, '#c8975f', 'piso', { table: true }),
   'bancada-vazada': t('Bancada com prateleiras', 'Cozinha e serviço', 1.0, 0.42, 0.95, '#b9854f', 'piso', { table: true }),
+  'fruteira': t('Fruteira com rodízios', 'Cozinha e serviço', 0.46, 0.35, 0.8, '#d9b866', 'piso', { table: true }),
   'fogao': t('Fogão de piso', 'Cozinha e serviço', 0.52, 0.6, 0.92, '#e9e9e6'),
   'lava-seca': t('Lava e seca', 'Cozinha e serviço', 0.6, 0.6, 0.85, '#7c8083', 'piso', { table: true }),
   'tanque': t('Tanque', 'Cozinha e serviço', 0.5, 0.45, 0.85, '#f4f4f2'),

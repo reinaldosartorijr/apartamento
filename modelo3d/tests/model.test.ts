@@ -68,6 +68,14 @@ describe('móveis atuais', () => {
     expect(z0(over)).toBeCloseTo(z1(next)); expect(room.z1 - z1(over)).toBeLessThan(0.02);
     expect([over.type, over.y, over.h, over.d]).toEqual([next.type, next.y, next.h, next.d]);
   });
+  it('cozinha: fruteira encostada na parede, entre a máquina e o armário, que vai até o fim da divisória', () => {
+    const by = (t: string) => CURRENT_ITEMS.find((i) => i.type === t)!, wall = WALLS.find((w) => w.id === 'divisoria-cozinha')!;
+    const cart = by('fruteira'), washer = by('lava-seca'), cabinet = by('bancada-apoio');
+    const before = cart.z - cart.w / 2 - (washer.z + washer.d / 2), after = cabinet.z - cabinet.w / 2 - (cart.z + cart.w / 2);
+    for (const gap of [before, after]) { expect(gap).toBeGreaterThanOrEqual(0); expect(gap).toBeLessThan(0.02); }
+    expect(wall.x0 - (cart.x + cart.d / 2)).toBeLessThan(0.02); expect(cart.h).toBeLessThan(cabinet.h);
+    expect(cabinet.z + cabinet.w / 2).toBeCloseTo(wall.z1);
+  });
   it('pia: três gavetas do lado da geladeira e duas portas do lado do cooktop', () => {
     const by = (t: string) => CURRENT_ITEMS.find((i) => i.type === t)!, sink = by('bancada-pia');
     const g = buildItem(sink); g.position.set(sink.x, sink.y, sink.z); g.rotation.y = (sink.rot * Math.PI) / 180; g.updateMatrixWorld(true);

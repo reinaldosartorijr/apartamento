@@ -39,7 +39,8 @@ export const CURRENT_ITEMS: Item[] = [
   put('armario-basculante', 0.175, 2.9, 90, { w: 0.75, name: 'Armário sobre o micro-ondas' }),
   put('armario-aereo', 0.175, 1.9, 90, { w: 1.24 }),
   put('lava-seca', 1.13, 0.32, 0),
-  put('bancada-apoio', 1.325, 1.4, -90),
+  put('fruteira', 1.322, 0.855, -90),
+  put('bancada-apoio', 1.325, 1.54, -90),
   // Estar e jantar
   put('sofa-chaise', 2.345, 1.11, 90, { w: 1.86 }),
   put('bancada-vazada', 1.74, 2.53, -90, { name: 'Bancada entre cozinha e sala' }),
