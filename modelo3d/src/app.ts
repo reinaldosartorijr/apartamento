@@ -7,7 +7,7 @@ import { ROOMS, WALLS, roomAt, type OpeningGroup } from './data/apartment';
 import { CATALOG, typeOf, type TypeId } from './data/catalog';
 import type { Item } from './data/currentLayout';
 import { allOpen, openingsAt, shuttersAt, type WindowPlan } from './data/climate';
-import { COOL_SCENARIO } from './data/ideas';
+import type { ScenarioPlan } from './data/ideas';
 import { SITE } from './data/site';
 import { corners, freeSpot, hitsWall, itemsOverlap, riders, snap, walkSolids, warnings, type Pt } from './editor/rules';
 import { Store, newId } from './editor/store';
@@ -16,13 +16,16 @@ import { Walk } from './modes/walk';
 import { Exterior } from './scene/exterior';
 import { buildItem, disposeItem } from './scene/furniture';
 import { House, setGhost } from './scene/house';
+import { keepOpen, partsOf, setPart, stepParts, type Part } from './scene/parts';
 import { Overlays } from './scene/overlays';
 import { sunPosition, sunVector, type SunPosition } from './sun/sun';
 
 const FREE = allOpen(1);
+/** Alcance da mão ao caminhar, a partir dos olhos (m). */
+const REACH = 2;
 export type Mode = 'topo' | 'caminhar';
 export type WallMode = 'altas' | 'auto' | 'baixas';
-interface View { group: THREE.Group; item: Item; hidden: boolean; spins: THREE.Object3D[] }
+interface View { group: THREE.Group; item: Item; hidden: boolean; spins: THREE.Object3D[]; parts: Part[] }
 
 export class App {
   scene = new THREE.Scene();
@@ -43,7 +46,7 @@ export class App {
   walkCam = new THREE.PerspectiveCamera(72, 1, 0.04, 4000);
   orbit: OrbitControls;
   walk = new Walk(this.walkCam);
-  onSun = () => {}; onMode = () => {}; onTip: (t: string | null, x: number, y: number) => void = () => {}; onFrame = () => {}; onNotice: (t: string) => void = () => {};
+  onSun = () => {}; onMode = () => {}; onTip: (t: string | null, x: number, y: number) => void = () => {}; onFrame = () => {}; onParts = () => {}; onNotice: (t: string) => void = () => {};
 
   private views = new Map<string, View>();
   private sunLight = new THREE.DirectionalLight('#fff2dc', 3);
@@ -90,15 +93,15 @@ export class App {
   private view(i: Item): View {
     const group = buildItem(i); group.userData.item = i.id; const spins: THREE.Object3D[] = [];
     group.traverse((o) => { if (o.userData.spin) spins.push(o); });
-    const v = { group, item: i, hidden: false, spins }; this.place(v, i); this.items.add(group); return v;
+    const v = { group, item: i, hidden: false, spins, parts: partsOf(group) }; this.place(v, i); this.items.add(group); return v;
   }
   private place(v: View, i: Item) { v.item = i; v.group.position.set(i.x, i.y, i.z); v.group.rotation.y = (i.rot * Math.PI) / 180; }
   sync() {
     const seen = new Set<string>();
     for (const i of this.store.items) {
       seen.add(i.id); const v = this.views.get(i.id), o = v?.item;
-      if (v && o && o.type === i.type && o.w === i.w && o.d === i.d && o.h === i.h && o.color === i.color) { if (o !== i) this.place(v, i); }
-      else { if (v) { this.items.remove(v.group); disposeItem(v.group); } this.views.set(i.id, this.view(i)); }
+      if (v && o && o.type === i.type && o.w === i.w && o.d === i.d && o.h === i.h && o.color === i.color && o.cushion === i.cushion) { if (o !== i) this.place(v, i); }
+      else { const n = this.view(i); if (v) { this.items.remove(v.group); disposeItem(v.group); if (o?.type === i.type) keepOpen(v.parts, n.parts); } this.views.set(i.id, n); }
     }
     for (const [id, v] of this.views) if (!seen.has(id)) { this.items.remove(v.group); disposeItem(v.group); this.views.delete(id); }
     this.house.setFans(new Set(this.store.items.filter((i) => typeOf(i.type).ceilingFan).map((i) => `${i.x},${i.z}`)));
@@ -218,13 +221,27 @@ export class App {
   /** Troca o plano de um grupo de aberturas, ou volta o cenário todo ao padrão, e solta as que foram fechadas por clique. */
   setWindowPlan(g: OpeningGroup, plan: WindowPlan) { this.house.releaseWindows(g); this.refreshSolids(); this.comfort.setOpening(g, { plan }); }
   resetScenario() { this.house.releaseWindows(); this.refreshSolids(); this.comfort.resetScenario(); }
-  /** Aplica o plano da ideia "Mais fresco" sem mexer no dia, no vento nem na temperatura informada. */
-  applyCoolScenario() { this.house.releaseWindows(); this.refreshSolids(); this.comfort.setScenario(COOL_SCENARIO); }
+  /** Aplica o plano de uma ideia pronta sem mexer no dia, no vento nem na temperatura informada. */
+  applyScenario(plan: ScenarioPlan) { this.house.releaseWindows(); this.refreshSolids(); this.comfort.setScenario(plan); }
   doorNear() {
     const f = new THREE.Vector3(-Math.sin(this.walk.yaw), 0, -Math.cos(this.walk.yaw)); const here = roomAt(this.walk.x, this.walk.z)?.id; let best: string | null = null, bd = 1.5;
     for (const d of this.house.doors.values()) { if (d.room && d.room !== here) continue; const v = d.center.clone().setY(0).sub(new THREE.Vector3(this.walk.x, 0, this.walk.z)), l = v.length(); if (l < bd && (l < 0.5 || v.dot(f) / l > 0.3)) { bd = l; best = d.id; } }
     return best;
   }
+
+  // ---------- Portas e gavetas dos móveis ----------
+  /** Situação das peças que abrem em um móvel, ou null se ele não tem nenhuma. */
+  partsState(id: string) { const p = this.views.get(id)?.parts; return p?.length ? { open: p.some((x) => x.open) } : null; }
+  togglePart(id: string, p: Part) { const v = this.views.get(id); if (v) { setPart(v.parts, p, !p.open); this.onParts(); } }
+  /** Fecha tudo se algo estiver aberto; senão, abre tudo. */
+  toggleParts(id: string) { const v = this.views.get(id); if (!v?.parts.length) return; const open = !v.parts.some((p) => p.open); for (const p of v.parts) setPart(v.parts, p, open); this.onParts(); }
+  /** Porta ou gaveta de móvel no centro da tela, ao alcance da mão. */
+  aim() {
+    this.ray.setFromCamera(new THREE.Vector2(0, 0), this.walkCam); const h = this.hit(REACH);
+    return h?.part && h.item ? { part: h.part, item: this.views.get(h.item)!.item } : null;
+  }
+  /** Ao caminhar: usa o móvel na mira ou, sem ele, a porta mais próxima. */
+  use() { const a = this.aim(); if (a) { this.togglePart(a.item.id, a.part); return; } const d = this.doorNear(); if (d) this.toggleDoor(d); }
 
   // ---------- Ponteiro ----------
   private cast(e: { clientX: number; clientY: number }) {
@@ -232,18 +249,21 @@ export class App {
     this.ray.setFromCamera(new THREE.Vector2(((e.clientX - b.left) / b.width) * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1), this.cam); return this.ray;
   }
   private owner(o: THREE.Object3D | null): string | null { for (; o; o = o.parent) if (o.userData.item) return o.userData.item; return null; }
-  private pick(e: PointerEvent | { clientX: number; clientY: number }) {
-    const hits = this.cast(e).intersectObjects([this.house.group, ...(this.showItems ? [this.items] : [])], true)
-      .filter((h) => h.object instanceof THREE.Mesh && !h.object.userData.real && this.shown(h.object));
-    const h = hits[0]; return h ? { point: h.point, item: this.owner(h.object), door: h.object.userData.door as string | undefined, distance: h.distance } : null;
+  private part(o: THREE.Object3D | null, id: string | null): Part | null { for (; o && id; o = o.parent) if (o.userData.move) return this.views.get(id)?.parts.find((p) => p.obj === o) ?? null; return null; }
+  private pick(e: PointerEvent | { clientX: number; clientY: number }) { this.cast(e); return this.hit(); }
+  /** Primeira coisa visível no caminho do raio atual. */
+  private hit(far = Infinity) {
+    this.ray.far = far; const hits = this.ray.intersectObjects([this.house.group, ...(this.showItems ? [this.items] : [])], true)
+      .filter((h) => h.object instanceof THREE.Mesh && !h.object.userData.real && this.shown(h.object)); this.ray.far = Infinity;
+    const h = hits[0], item = h ? this.owner(h.object) : null; return h ? { point: h.point, item, part: this.part(h.object, item), door: h.object.userData.door as string | undefined, distance: h.distance } : null;
   }
   private shown(o: THREE.Object3D | null) { for (; o; o = o.parent) if (!o.visible) return false; return true; }
 
   private bindPointer() {
-    const el = this.renderer.domElement; let down: { x: number; y: number; id: number; item: string | null; door?: string } | null = null;
+    const el = this.renderer.domElement; let down: { x: number; y: number; id: number; item: string | null; part?: Part | null; near: boolean; door?: string } | null = null;
     el.addEventListener('pointerdown', (e) => {
       el.focus({ preventScroll: true }); if (e.button !== 0) return;
-      const p = this.mode === 'topo' || !document.pointerLockElement ? this.pick(e) : null; down = { x: e.clientX, y: e.clientY, id: e.pointerId, item: p?.item ?? null, door: p?.door };
+      const p = this.mode === 'topo' || !document.pointerLockElement ? this.pick(e) : null; down = { x: e.clientX, y: e.clientY, id: e.pointerId, item: p?.item ?? null, part: p?.part, near: !!p && p.distance < REACH, door: p?.door };
       if (this.mode === 'topo' && p?.item && !this.measuring) {
         const i = this.store.items.find((x) => x.id === p.item)!; this.orbit.enabled = false; el.setPointerCapture(e.pointerId);
         this.drag = { item: i, riders: riders(i, this.store.items), plane: new THREE.Plane(new THREE.Vector3(0, 1, 0), -p.point.y), dx: i.x - p.point.x, dz: i.z - p.point.z, moved: false, result: this.store.items };
@@ -268,12 +288,13 @@ export class App {
       if (g?.moved) { this.store.commit(g.result); return; }
       if (!d || e.type === 'pointercancel' || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 4) return;
       if (this.mode === 'caminhar') {
-        if (document.pointerLockElement === el) { const n = this.doorNear(); if (n) this.toggleDoor(n); }
-        else if (d.door) this.toggleDoor(d.door); else void Promise.resolve(el.requestPointerLock?.()).catch(() => {});
+        if (document.pointerLockElement === el) this.use();
+        else if (d.door) this.toggleDoor(d.door); else if (d.part && d.near) this.togglePart(d.item!, d.part); else void Promise.resolve(el.requestPointerLock?.()).catch(() => {});
         return;
       }
       if (this.measuring) { const p = this.pick(e); if (p) this.layers.measure(p.point); return; }
-      if (d.door) this.toggleDoor(d.door); else this.store.select(d.item);
+      // O primeiro clique seleciona; com o móvel já selecionado, o clique abre a porta ou gaveta.
+      if (d.door) this.toggleDoor(d.door); else if (d.part && d.item === this.store.selected) this.togglePart(d.item!, d.part); else this.store.select(d.item);
     };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('pointerleave', () => this.onTip(null, 0, 0));
     el.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -282,8 +303,8 @@ export class App {
     const r = this.cast(e), layers = [this.layers.electric, this.layers.hydraulic].filter((l) => l.visible);
     const h = layers.length ? r.intersectObjects(layers, true).sort((a, b) => b.object.renderOrder - a.object.renderOrder)[0] : undefined;
     if (h) { this.onTip(h.object.userData.tip, e.clientX, e.clientY); return; }
-    const p = this.pick(e); this.renderer.domElement.style.cursor = this.measuring ? 'crosshair' : p?.item ? 'grab' : p?.door ? 'pointer' : '';
-    const i = p?.item && this.store.items.find((x) => x.id === p.item); this.onTip(i && !this.measuring ? (i.name ?? typeOf(i.type).label) : null, e.clientX, e.clientY);
+    const p = this.pick(e), part = p?.item && p.item === this.store.selected ? p.part : null; this.renderer.domElement.style.cursor = this.measuring ? 'crosshair' : part ? 'pointer' : p?.item ? 'grab' : p?.door ? 'pointer' : '';
+    const i = p?.item && this.store.items.find((x) => x.id === p.item); this.onTip(i && !this.measuring ? (i.name ?? typeOf(i.type).label) + (part ? ` · clique para ${part.open ? 'fechar' : 'abrir'}` : '') : null, e.clientX, e.clientY);
   }
 
   private resize() {
@@ -305,6 +326,7 @@ export class App {
     // Sem a análise ligada, janelas e porta do terraço obedecem só ao clique, como as outras portas.
     if (this.house.setWindows(this.comfort.on ? openingsAt(this.comfort.scenario, this.hour) : FREE)) this.refreshSolids();
     if (this.house.update(dt)) this.dirty();
+    for (const v of this.views.values()) if (stepParts(v.parts, dt)) this.dirty();
     for (const v of this.views.values()) for (const s of v.spins) s.rotation[s.userData.spin as 'y' | 'z'] += dt * 7;
     if (this.mode === 'topo') { this.orbit.update(); const t = this.orbit.target; t.x = THREE.MathUtils.clamp(t.x, -1, 10); t.z = THREE.MathUtils.clamp(t.z, -2, 5); if (this.wallMode === 'auto') this.applyWalls(); }
     else this.walk.update(dt, this.solids);

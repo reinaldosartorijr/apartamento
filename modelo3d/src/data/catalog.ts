@@ -8,6 +8,8 @@ export interface ItemType {
   w: number; d: number; h: number;
   color: string;
   mount: Mount;
+  /** Cor padrão da almofada; só tipos com este campo deixam trocá-la na tela. */
+  cushion?: string;
   /** Altura da base para itens de parede. */
   y?: number;
   /** Não bloqueia passagem nem conta como sobreposição (tapete, cortina). */
@@ -26,6 +28,7 @@ export const CATALOG = {
   'sofa': t('Sofá', 'Sala', 1.8, 0.9, 0.85, '#b3a48c'),
   'sofa-chaise': t('Sofá com chaise', 'Sala', 2.0, 1.4, 0.85, '#b3a48c'),
   'poltrona': t('Poltrona', 'Sala', 0.8, 0.8, 0.9, '#5d7f78'),
+  'canto-alemao': t('Canto alemão com baú', 'Sala', 1.4, 1.3, 0.85, '#a07c58', 'piso', { tucks: true, cushion: '#6f8f86' }),
   'rack': t('Rack', 'Sala', 1.4, 0.4, 0.5, '#b9854f', 'piso', { table: true }),
   'tv': t('TV com pé', 'Sala', 1.1, 0.22, 0.68, '#1b1d21', 'apoio'),
   'tv-parede': t('TV de parede', 'Sala', 1.1, 0.07, 0.63, '#1b1d21', 'parede', { y: 1.1 }),
@@ -40,12 +43,18 @@ export const CATALOG = {
 
   'mesa-jantar': t('Mesa de jantar', 'Escritório', 1.2, 0.75, 0.76, '#b9854f', 'piso', { table: true }),
   'mesa-redonda': t('Mesa redonda', 'Escritório', 0.9, 0.9, 0.76, '#f1efea', 'piso', { table: true }),
+  'mesa-pe-central': t('Mesa de pé central', 'Escritório', 1.0, 0.7, 0.76, '#b9854f', 'piso', { table: true }),
   'mesa-dobravel': t('Mesa dobrável', 'Escritório', 0.6, 0.5, 0.72, '#3a3d42', 'piso', { table: true }),
   'cadeira': t('Cadeira', 'Escritório', 0.45, 0.5, 0.88, '#b9854f', 'piso', { tucks: true }),
   'banqueta': t('Banqueta', 'Escritório', 0.38, 0.38, 0.65, '#d9b778', 'piso', { tucks: true }),
   'escrivaninha': t('Escrivaninha', 'Escritório', 1.2, 0.6, 0.75, '#c8975f', 'piso', { table: true }),
   'cadeira-gamer': t('Cadeira gamer', 'Escritório', 0.65, 0.65, 1.25, '#26282d', 'piso', { tucks: true }),
   'monitor': t('Monitor', 'Escritório', 0.6, 0.2, 0.46, '#1b1d21', 'apoio'),
+
+  'bancada-dupla': t('Bancada planejada para dois', 'Escritório', 2.34, 0.55, 0.75, '#c8975f', 'piso', { table: true }),
+  'gabinete-gamer': t('Gabinete gamer', 'Escritório', 0.22, 0.45, 0.46, '#1b1d21', 'piso', { tucks: true }),
+  'monitor-braco': t('Monitor em braço articulado', 'Escritório', 0.62, 0.2, 0.46, '#1b1d21', 'apoio'),
+  'notebook': t('Notebook', 'Escritório', 0.36, 0.25, 0.24, '#8d9194', 'apoio'),
 
   'geladeira': t('Geladeira', 'Cozinha e serviço', 0.7, 0.7, 1.8, '#a9acad'),
   'bancada-pia': t('Bancada com pia', 'Cozinha e serviço', 1.2, 0.55, 0.92, '#f3f2ee'),
@@ -81,6 +90,10 @@ export const CATALOG = {
   'cadeira-infantil': t('Cadeira infantil', 'Quarto', 0.28, 0.3, 0.52, '#e6b92f', 'piso', { tucks: true }),
   'porta-carrinhos': t('Caminhão porta-carrinhos', 'Quarto', 0.95, 0.12, 0.5, '#5f86a3', 'parede', { y: 1.5 }),
   'cesto': t('Cesto de pelúcias', 'Quarto', 0.35, 0.35, 0.38, '#4d6b8c'),
+
+  'cama-bau': t('Cama de casal com baú', 'Quarto', 1.38, 1.92, 1.15, '#a07c58'),
+  'roupeiro-planejado': t('Roupeiro planejado até o teto', 'Quarto', 0.96, 0.55, 2.46, '#f1efea'),
+  'armario-ponte': t('Armário em ponte sobre a cama', 'Quarto', 1.38, 0.35, 0.76, '#f1efea', 'parede', { y: 1.7 }),
 
   'vaso-sanitario': t('Vaso sanitário', 'Banho', 0.37, 0.62, 0.78, '#f6f6f4'),
   'lavatorio': t('Lavatório', 'Banho', 0.5, 0.42, 0.85, '#f6f6f4'),

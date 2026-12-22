@@ -64,6 +64,8 @@ Behaviour that is easy to break:
 1. Add the type to `CATALOG` in `src/data/catalog.ts`. `mount` drives snapping: `parede` items turn to face away from the nearest wall, `teto` items go only to existing light points, `apoio` items sit on `table` items and move with them. `soft` items (rugs, curtains) never collide.
 2. Add a builder under the same key in `B` in `src/scene/furniture.ts`: origin at the centre of the base, front at +z, sized from the item's `w`/`d`/`h`. Catalogue thumbnails use the same builder.
 
+   Cabinets and drawers open: build the case with `k.body` (hollow) and put each front, with its handle, in the kit returned by `k.door`, `k.drawer` or `k.move`; `k.fronts` already does it. `src/scene/parts.ts` animates them. The open state lives in `App`, not in `Item`, so it is never saved, and it has no collision.
+
 3. If it heats the room, moves air, shades a window or lets air pass under it, add it to `HEAT`, `JETS`, `SHADES` or `AIR_BLOCK` in `src/data/climate.ts`.
 
 Type ids are stored in saved layouts and exported files, and import rejects unknown ones, so do not rename or remove them.

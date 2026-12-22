@@ -1,20 +1,46 @@
 /** Geometria paramétrica dos móveis. Origem no centro da base; frente em +z. */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import type { TypeId } from '../data/catalog';
+import { typeOf, type TypeId } from '../data/catalog';
 import type { Item } from '../data/currentLayout';
-import { chaiseParts } from '../editor/rules';
+import { chaiseParts, cornerBenchParts } from '../editor/rules';
+import type { Move, PartKind } from './parts';
 import { darkGlass, mat, shade, texMat, texPlane, textures } from './materials';
 
 type M = THREE.Material;
 const WHITE = '#f3f2ee', INOX = '#b9bdbf', DARK = '#1f2125', BLACK = '#15161a';
 
 class Kit {
-  g = new THREE.Group();
+  /** `o` é a origem do grupo: as peças móveis usam as mesmas coordenadas do móvel, embora girem em torno da dobradiça. */
+  constructor(public g = new THREE.Group(), private o: [number, number, number] = [0, 0, 0]) {}
   add(geo: THREE.BufferGeometry, m: M, x: number, y: number, z: number) {
     const o = new THREE.Mesh(geo, m);
-    o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; this.g.add(o);
+    o.position.set(x - this.o[0], y - this.o[1], z - this.o[2]); o.castShadow = o.receiveShadow = true; this.g.add(o);
     return o;
+  }
+  /** Peça que abre com clique ou com E; `at` é a dobradiça ou o ponto de partida. */
+  move(kind: PartKind, to: number, at: [number, number, number] = [0, 0, 0]): Kit {
+    const g = new THREE.Group(); g.position.set(at[0] - this.o[0], at[1] - this.o[1], at[2] - this.o[2]);
+    g.userData.move = { kind, to } satisfies Move; this.g.add(g); return new Kit(g, at);
+  }
+  /** Porta de giro fechada diante de `z`. Gira na quina da frente, para a folha aberta não sair da largura do móvel. */
+  door(x: number, w: number, z: number, hinge: 1 | -1) { return this.move('porta', (hinge * Math.PI) / 2, [x + (hinge * w) / 2, 0, z + 0.018]); }
+  /** Gaveta com caixa atrás da frente; a frente em si é de quem chama. */
+  drawer(x: number, y: number, z: number, w: number, h: number, deep: number) {
+    const k = this.move('gaveta', deep * 0.7), m = mat('#e4ddd0', 0.7), T = 0.012, bw = w - 0.05, bh = h * 0.6, L = deep - 0.04, y0 = y + 0.025;
+    k.box(bw, T, L, m, x, y0, z - L / 2); k.box(bw, bh, T, m, x, y0, z - L + T / 2);
+    for (const s of [-1, 1]) k.box(T, bh, L, m, x + s * (bw / 2 - T / 2), y0, z - L / 2);
+    return k;
+  }
+  /** Corpo oco, aberto na frente; por fora mede o mesmo que `box`. Prateleiras em altura a partir da base, divisórias em x. */
+  body(w: number, h: number, d: number, m: M, x = 0, y = 0, z = 0, { shelves = [], split = [], rod }: { shelves?: number[]; split?: number[]; rod?: number } = {}) {
+    const T = 0.018, iw = w - 2 * T;
+    for (const s of [-1, 1]) this.box(T, h, d, m, x + s * (w / 2 - T / 2), y, z);
+    this.box(iw, h, T, m, x, y, z - d / 2 + T / 2);
+    for (const q of [0, h - T]) this.box(iw, T, d - T, m, x, y + q, z + T / 2);
+    for (const q of shelves) this.box(iw, T, d - T - 0.02, m, x, y + q, z + T / 2 - 0.01);
+    for (const q of split) this.box(T, h - 2 * T, d - T - 0.004, m, q, y + T, z + T / 2 - 0.002);
+    if (rod) { const r = this.add(new THREE.CylinderGeometry(0.012, 0.012, iw, 12), mat(INOX, 0.3, 0.6), x, y + rod, z); r.rotation.z = Math.PI / 2; }
   }
   /** Caixa; y é a base. */
   box(w: number, h: number, d: number, m: M, x = 0, y = 0, z = 0) { return this.add(new THREE.BoxGeometry(w, h, d), m, x, y + h / 2, z); }
@@ -24,14 +50,15 @@ class Kit {
   cyl(r: number, h: number, m: M, x = 0, y = 0, z = 0, r2 = r) { return this.add(new THREE.CylinderGeometry(r2, r, h, 24), m, x, y + h / 2, z); }
   ball(r: number, m: M, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1) { const o = this.add(new THREE.SphereGeometry(r, 20, 14), m, x, y, z); o.scale.set(sx, sy, sz); return o; }
   legs(w: number, d: number, h: number, m: M, t = 0.04) { for (const a of [-1, 1]) for (const b of [-1, 1]) this.box(t, h, t, m, a * (w / 2 - t / 2), 0, b * (d / 2 - t / 2)); }
-  /** Frentes de porta/gaveta em grade, com puxador. */
-  fronts(w: number, h: number, z: number, cols: number, rows: number, m: M, y = 0, x = 0, knob: 'ponto' | 'barra' = 'ponto') {
+  /** Frentes de porta ou gaveta em grade, com puxador. `drawers` é a profundidade das gavetas; sem ela são portas. */
+  fronts(w: number, h: number, z: number, cols: number, rows: number, m: M, y = 0, x = 0, knob: 'ponto' | 'barra' = 'ponto', drawers = 0) {
     const gap = 0.008, cw = w / cols, rh = h / rows;
     for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
       const cx = x - w / 2 + cw * (i + 0.5), cy = y + rh * j;
-      this.box(cw - gap, rh - gap, 0.018, m, cx, cy + gap / 2, z + 0.009);
-      if (knob === 'barra') this.box(Math.min(0.12, cw * 0.4), 0.014, 0.02, mat(DARK, 0.4, 0.5), cx, cy + rh * 0.72, z + 0.027);
-      else this.ball(0.013, mat(DARK, 0.4, 0.5), cols > 1 ? cx + (i % 2 ? -1 : 1) * (cw / 2 - 0.05) : cx + cw / 2 - 0.05, cy + (y > 0.8 ? 0.07 : rh - 0.09), z + 0.028);
+      const k = drawers ? this.drawer(cx, cy, z, cw, rh, drawers) : this.door(cx, cw - gap, z, i % 2 ? 1 : -1);
+      k.box(cw - gap, rh - gap, 0.018, m, cx, cy + gap / 2, z + 0.009);
+      if (knob === 'barra') k.box(Math.min(0.12, cw * 0.4), 0.014, 0.02, mat(DARK, 0.4, 0.5), cx, cy + rh * 0.72, z + 0.027);
+      else k.ball(0.013, mat(DARK, 0.4, 0.5), cols > 1 ? cx + (i % 2 ? -1 : 1) * (cw / 2 - 0.05) : cx + cw / 2 - 0.05, cy + (y > 0.8 ? 0.07 : rh - 0.09), z + 0.028);
     }
   }
 }
@@ -72,8 +99,8 @@ function bed(k: Kit, { w, d, h }: Item, c: string, pillows: number) {
   k.soft(w + 0.02, h, 0.08, mat(c, 0.85), 0, 0, -d / 2 + 0.04, 0.02);
   for (let y = 0.6; y < h - 0.05; y += 0.12) k.box(w - 0.02, 0.006, 0.004, mat(shade(c, 0.6)), 0, y, -d / 2 + 0.082);
 }
-function counter(k: Kit, { w, d, h }: Item) {
-  k.box(w, h - 0.14, d - 0.04, mat(WHITE), 0, 0.1, -0.02);
+function counter(k: Kit, { w, d, h }: Item, inside?: { shelves?: number[]; split?: number[] }) {
+  if (inside) k.body(w, h - 0.14, d - 0.04, mat(WHITE), 0, 0.1, -0.02, inside); else k.box(w, h - 0.14, d - 0.04, mat(WHITE), 0, 0.1, -0.02);
   k.box(w, 0.1, d - 0.1, mat('#d9d7d1'), 0, 0, -0.05);
   k.box(w, 0.04, d, mat('#17181b', 0.18), 0, h - 0.04, 0);
 }
@@ -97,10 +124,26 @@ const B: Record<TypeId, Build> = {
     k.box(w * 0.4, h * 0.4, d - 0.03, mat(DARK), 0, h * 0.3, -0.015);
     k.box(w, h, 0.03, mat(c, 0.3), 0, 0, d / 2 - 0.018); k.box(w - 0.03, h - 0.03, 0.004, mat('#20303c', 0.12), 0, 0.015, d / 2 - 0.002);
   },
+  // Baú fechado sob assentos que levantam; encosto estofado nas duas paredes. O braço fica no lado -x.
+  'canto-alemao': (k, { w, d, h, cushion }, c) => {
+    const { seat, arm } = cornerBenchParts(w, d), wood = mat(c, 0.6), line = mat(shade(c, 0.6)), cloth = mat(cushion ?? typeOf('canto-alemao').cushion!, 0.95), kick = mat(DARK, 0.6), B = 0.07, sh = 0.39, up = h - 0.47;
+    const x = -w / 2 + seat / 2, z = -d / 2 + seat / 2, az = d / 2 - arm / 2;
+    k.box(w - 0.02, 0.06, seat - 0.05, kick, 0, 0, z - 0.02); k.box(seat - 0.05, 0.06, arm, kick, x - 0.02, 0, az - 0.02);
+    k.box(w, sh - 0.06, seat, wood, 0, 0.06, z); k.box(seat, sh - 0.06, arm, wood, x, 0.06, az);
+    // Emendas das tampas do baú.
+    k.box(0.004, sh - 0.08, 0.004, line, seat / 2, 0.07, -d / 2 + seat); k.box(0.004, sh - 0.08, 0.004, line, -w / 2 + seat, 0.07, az);
+    const n = Math.max(1, Math.round((w - seat) / 0.5)), m = Math.max(1, Math.round(arm / 0.5)), cw = (w - seat) / n, cd = arm / m, bw = (w - B) / (n + 1);
+    k.soft(seat - B, 0.06, seat - B, cloth, x + B / 2, sh, z + B / 2, 0.025);
+    for (let i = 0; i < n; i++) k.soft(cw - 0.006, 0.06, seat - B, cloth, -w / 2 + seat + cw * (i + 0.5), sh, z + B / 2, 0.025);
+    for (let i = 0; i < m; i++) k.soft(seat - B, 0.06, cd - 0.006, cloth, x + B / 2, sh, -d / 2 + seat + cd * (i + 0.5), 0.025);
+    k.box(w, h - sh, 0.02, wood, 0, sh, -d / 2 + 0.01); k.box(0.02, h - sh, d - 0.02, wood, -w / 2 + 0.01, sh, 0.01);
+    for (let i = 0; i <= n; i++) k.soft(bw - 0.006, up, B - 0.02, cloth, -w / 2 + B + bw * (i + 0.5), 0.46, -d / 2 + 0.02 + (B - 0.02) / 2, 0.02);
+    const bd = (d - B) / (m + 1); for (let i = 0; i <= m; i++) k.soft(B - 0.02, up, bd - 0.006, cloth, -w / 2 + 0.02 + (B - 0.02) / 2, 0.46, -d / 2 + B + bd * (i + 0.5), 0.02);
+  },
   'mesa-centro': (k, { w, d, h }, c) => { k.soft(w, 0.04, d, mat(c, 0.55), 0, h - 0.04, 0, 0.015); k.legs(w - 0.06, d - 0.06, h - 0.04, mat(DARK)); },
   aparador: (k, { w, d, h }, c) => {
-    k.box(w, 0.03, d, mat(c, 0.55), 0, h - 0.03); k.box(w - 0.04, h - 0.13, d - 0.03, mat(WHITE), 0, 0.1, -0.01);
-    k.legs(w - 0.08, d - 0.06, 0.1, mat(WHITE)); k.fronts(w - 0.05, h - 0.15, d / 2 - 0.025, 2, 2, mat(WHITE), 0.11, 0, 'barra');
+    k.box(w, 0.03, d, mat(c, 0.55), 0, h - 0.03); k.body(w - 0.04, h - 0.13, d - 0.03, mat(WHITE), 0, 0.1, -0.01, { split: [0] });
+    k.legs(w - 0.08, d - 0.06, 0.1, mat(WHITE)); k.fronts(w - 0.05, h - 0.15, d / 2 - 0.025, 2, 2, mat(WHITE), 0.11, 0, 'barra', d - 0.05);
   },
   estante: (k, { w, d, h }, c) => shelf(k, w, d, h, c, Math.max(2, Math.round(h / 0.36)), true),
   'estante-baixa': (k, { w, d, h }, c) => shelf(k, w, d, h, c, 2, true),
@@ -122,13 +165,17 @@ const B: Record<TypeId, Build> = {
 
   'mesa-jantar': (k, { w, d, h }, c) => { k.soft(w, 0.035, d, mat(c, 0.55), 0, h - 0.035, 0, 0.012); k.legs(w - 0.08, d - 0.08, h - 0.035, mat(shade(c, 0.75)), 0.055); },
   'mesa-redonda': (k, { w, d, h }, c) => { const t = k.cyl(0.5, 0.03, mat(c, 0.5), 0, h - 0.03); t.scale.set(w, 1, d); k.cyl(0.035, h - 0.04, mat(DARK), 0, 0.02); const f = k.cyl(0.5, 0.02, mat(DARK)); f.scale.set(w * 0.55, 1, d * 0.55); },
+  'mesa-pe-central': (k, { w, d, h }, c) => {
+    k.soft(w, 0.035, d, mat(c, 0.55), 0, h - 0.035, 0, 0.015); const m = mat(DARK, 0.5, 0.3);
+    k.cyl(0.04, h - 0.055, m, 0, 0.02); k.box(w * 0.5, 0.02, 0.07, m); k.box(0.07, 0.02, d * 0.6, m); k.box(w * 0.5, 0.02, 0.05, m, 0, h - 0.055);
+  },
   'mesa-dobravel': (k, { w, d, h }, c) => {
     k.box(w, 0.02, d, mat(c), 0, h - 0.02);
     for (const s of [-1, 1]) for (const e of [-1, 1]) { const l = k.add(new THREE.CylinderGeometry(0.01, 0.01, Math.hypot(h, d * 0.8), 8), mat(DARK), s * (w / 2 - 0.04), h / 2 - 0.01, 0); l.rotation.x = e * Math.atan2(d * 0.8, h); }
   },
   cadeira: (k, { w, d, h }, c) => { const m = mat(c, 0.6); k.soft(w, 0.04, d - 0.04, m, 0, 0.43, 0.02, 0.015); k.legs(w - 0.02, d - 0.04, 0.43, m, 0.035); for (const s of [-1, 1]) k.box(0.035, h - 0.46, 0.03, m, s * (w / 2 - 0.03), 0.46, -d / 2 + 0.03); k.soft(w, 0.2, 0.025, m, 0, h - 0.2, -d / 2 + 0.03, 0.01); },
   banqueta: (k, { w, d, h }, c) => { const m = mat(c, 0.7); k.box(w, 0.035, d, m, 0, h - 0.035); k.legs(w - 0.02, d - 0.02, h - 0.035, m, 0.035); for (const s of [-1, 1]) { k.box(w - 0.05, 0.03, 0.02, m, 0, h * 0.3, s * (d / 2 - 0.03)); k.box(0.02, 0.03, d - 0.05, m, s * (w / 2 - 0.03), h * 0.4); } },
-  escrivaninha: (k, { w, d, h }, c) => { k.box(w, 0.03, d, mat(c, 0.55), 0, h - 0.03); const f = mat(WHITE, 0.5); k.legs(w - 0.02, d - 0.02, h - 0.03, f); k.box(w * 0.32, 0.14, d - 0.06, f, w * 0.31, h - 0.17); },
+  escrivaninha: (k, { w, d, h }, c) => { k.box(w, 0.03, d, mat(c, 0.55), 0, h - 0.03); const f = mat(WHITE, 0.5); k.legs(w - 0.02, d - 0.02, h - 0.03, f); const D = d - 0.078, x = w * 0.31, y = h - 0.17, z = D / 2 - 0.009; k.body(w * 0.32, 0.14, D, f, x, y, -0.009); k.drawer(x, y, z, w * 0.32, 0.14, D).box(w * 0.32, 0.14, 0.018, f, x, y, z + 0.009); },
   'cadeira-gamer': (k, { w, d, h }, c) => {
     const m = mat(c, 0.7), a = mat('#4a4d55', 0.6);
     for (let i = 0; i < 5; i++) { const r = new THREE.Group(); r.rotation.y = (i / 5) * Math.PI * 2; const l = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.035, w * 0.44), a); l.position.set(0, 0.07, w * 0.22); l.castShadow = true; r.add(l); k.g.add(r); k.ball(0.03, mat(BLACK), Math.sin((i / 5) * Math.PI * 2) * w * 0.43, 0.03, Math.cos((i / 5) * Math.PI * 2) * w * 0.43); }
@@ -139,6 +186,30 @@ const B: Record<TypeId, Build> = {
   },
   monitor: (k, { w, d, h }, c) => { k.box(w * 0.4, 0.012, d, mat(c)); k.box(0.04, 0.12, 0.03, mat(c), 0, 0.01, -0.03); k.box(w, h - 0.11, 0.03, mat(c, 0.35), 0, 0.11); k.box(w - 0.02, h - 0.13, 0.003, mat('#24384a', 0.12), 0, 0.12, 0.0165); },
 
+  // Tampo solto da parede atrás: o vão recebe os cabos. Nicho central aberto e elevado para os gabinetes.
+  'bancada-dupla': (k, { w, d, h }, c) => {
+    const top = mat(c, 0.55), side = mat(WHITE, 0.5), T = 0.02, gap = 0.04, nw = Math.min(0.58, w * 0.3), nd = d - 0.06, y = h - 0.035;
+    k.box(w, 0.035, d - gap, top, 0, y, gap / 2); k.box(w, 0.05, T, top, 0, y - 0.05, d / 2 - 0.03);
+    k.box(w, 0.1, T, mat(DARK, 0.6), 0, y - 0.14, -d / 2 + 0.05);
+    for (const s of [-1, 1]) { k.box(T, y, nd, side, s * (w / 2 - T / 2)); k.box(T, y, nd, side, s * (nw / 2 - T / 2)); }
+    k.box(nw - 2 * T, T, nd, side, 0, 0.058);
+  },
+  'gabinete-gamer': (k, { w, d, h }, c) => {
+    k.soft(w, h, d - 0.01, mat(c, 0.5, 0.2), 0, 0, -0.005, 0.012); k.box(w * 0.86, h * 0.9, 0.006, mat('#0d0e11', 0.3), 0, h * 0.05, d / 2 - 0.004);
+    for (const f of [0.25, 0.52, 0.79]) k.add(new THREE.TorusGeometry(Math.min(w * 0.33, h * 0.12), 0.005, 8, 28), mat('#4fb3c8', 0.5, 0, '#2f8fa6'), 0, h * f, d / 2 - 0.001);
+  },
+  'monitor-braco': (k, { w, d, h }, c) => {
+    const a = mat(DARK, 0.4, 0.4), z = d / 2 - 0.02;
+    k.box(0.09, 0.02, 0.07, a, 0, 0, -d / 2 + 0.035); k.cyl(0.014, h * 0.6, a, 0, 0.02, -d / 2 + 0.035); k.box(0.03, 0.03, d - 0.07, a, 0, h * 0.58, -0.005);
+    k.box(w, h - 0.11, 0.03, mat(c, 0.35), 0, 0.11, z); k.box(w - 0.02, h - 0.13, 0.003, mat('#24384a', 0.12), 0, 0.12, z + 0.0165);
+  },
+  notebook: (k, { w, d, h }, c) => {
+    const m = mat(c, 0.35, 0.4), t = 0.25, L = h / Math.cos(t);
+    k.box(w, 0.016, d * 0.86, m, 0, 0, d * 0.07); k.box(w * 0.86, 0.002, d * 0.4, mat(DARK), 0, 0.016, 0);
+    const g = new THREE.Group(); g.position.set(0, 0.012, -d * 0.26); g.rotation.x = -t; k.g.add(g);
+    for (const [q, dw, z] of [[m, 0, 0], [mat('#24384a', 0.12), 0.02, 0.005]] as const) { const o = new THREE.Mesh(new THREE.BoxGeometry(w - dw, L - 0.012 - dw, 0.006), q); o.position.set(0, (L - 0.012) / 2, z); o.castShadow = true; g.add(o); }
+  },
+
   geladeira: (k, { w, d, h }, c) => {
     const m = mat(c, 0.32, 0.55), s = h * 0.68;
     k.box(w, h - 0.03, d - 0.06, mat(shade(c, 0.8), 0.5, 0.3), 0, 0.03, -0.03);
@@ -147,15 +218,16 @@ const B: Record<TypeId, Build> = {
     k.box(0.025, s * 0.42, 0.012, mat('#dfe2e3', 0.25, 0.7), -w / 2 + 0.1, s * 0.5, d / 2); k.box(0.025, (h - s) * 0.7, 0.012, mat('#dfe2e3', 0.25, 0.7), -w / 2 + 0.1, s + 0.06, d / 2);
   },
   'bancada-pia': (k, i) => {
-    const { w, d, h } = i; counter(k, i);
+    const { w, d, h } = i, mid = -w * 0.135, bowl = Math.max(-0.21, mid + 0.012); counter(k, i, { split: [mid] });
+    k.box(0.21 - bowl, 0.15, 0.3, mat(INOX, 0.3, 0.6), (0.21 + bowl) / 2, h - 0.2, 0.02);
     k.box(0.46, 0.012, 0.34, mat(INOX, 0.3, 0.6), 0, h - 0.008, 0.02); k.box(0.4, 0.006, 0.28, mat('#6f7375', 0.35, 0.6), 0, h + 0.003, 0.02);
     k.cyl(0.012, 0.24, mat(INOX, 0.25, 0.7), 0, h, -d / 2 + 0.08); const a = k.add(new THREE.TorusGeometry(0.07, 0.011, 10, 20, Math.PI), mat(INOX, 0.25, 0.7), 0, h + 0.24, -d / 2 + 0.15); a.rotation.y = Math.PI / 2;
     // De frente para a pia: gavetas à esquerda (-x), portas à direita.
-    k.fronts(w * 0.36, h - 0.16, d / 2 - 0.04, 1, 3, mat(WHITE), 0.11, -w * 0.32, 'barra'); k.fronts(w * 0.62, h - 0.16, d / 2 - 0.04, 2, 1, mat(WHITE), 0.11, w * 0.18);
+    k.fronts(w * 0.36, h - 0.16, d / 2 - 0.04, 1, 3, mat(WHITE), 0.11, -w * 0.32, 'barra', d - 0.06); k.fronts(w * 0.62, h - 0.16, d / 2 - 0.04, 2, 1, mat(WHITE), 0.11, w * 0.18);
   },
   'bancada-cooktop': (k, i) => { const { w, d, h } = i; counter(k, i); burners(k, w * 0.84, d * 0.78, h); oven(k, w * 0.82, h * 0.48, h * 0.32, d / 2 - 0.04); },
-  balcao: (k, i) => { const { w, d, h } = i; counter(k, i); k.fronts(w, h - 0.16, d / 2 - 0.04, Math.max(1, Math.round(w / 0.42)), 1, mat(i.color), 0.11); },
-  'bancada-apoio': (k, { w, d, h }, c) => { k.box(w, 0.03, d, mat(c, 0.55), 0, h - 0.03); k.box(w - 0.02, h - 0.03, d - 0.02, mat(WHITE), 0, 0, -0.005); k.fronts(w - 0.02, h - 0.1, d / 2 - 0.015, Math.max(1, Math.round(w / 0.45)), 1, mat(WHITE), 0.06); },
+  balcao: (k, i) => { const { w, d, h } = i; counter(k, i, { shelves: [(h - 0.14) / 2] }); k.fronts(w, h - 0.16, d / 2 - 0.04, Math.max(1, Math.round(w / 0.42)), 1, mat(i.color), 0.11); },
+  'bancada-apoio': (k, { w, d, h }, c) => { k.box(w, 0.03, d, mat(c, 0.55), 0, h - 0.03); k.body(w - 0.02, h - 0.03, d - 0.02, mat(WHITE), 0, 0, -0.005, { shelves: [0.05, h * 0.5] }); k.fronts(w - 0.02, h - 0.1, d / 2 - 0.015, Math.max(1, Math.round(w / 0.45)), 1, mat(WHITE), 0.06); },
   // Prateleiras na frente (+z), painel no meio e vão aberto atrás.
   'bancada-vazada': (k, { w, d, h }, c) => {
     const f = mat(WHITE, 0.45), top = mat(c, 0.55), T = 0.035, H = h - 0.03, split = -d * 0.03, deep = d / 2 - split, mid = H * 0.52;
@@ -199,7 +271,7 @@ const B: Record<TypeId, Build> = {
   'balcao-nicho': (k, { w, d, h }, c) => {
     const m = mat(c), T = 0.018, nw = w * 0.4, dw = w - nw, bd = d - 0.04, x = -w / 2 + nw / 2, body = h - 0.14;
     k.box(w, 0.04, d, mat('#17181b', 0.18), 0, h - 0.04); k.box(w, 0.1, d - 0.1, mat('#d9d7d1'), 0, 0, -0.05);
-    k.box(dw, body, bd, mat(WHITE), w / 2 - dw / 2, 0.1, -0.02); k.fronts(dw, h - 0.16, d / 2 - 0.04, 1, 1, m, 0.11, w / 2 - dw / 2, 'barra');
+    k.body(dw, body, bd, mat(WHITE), w / 2 - dw / 2, 0.1, -0.02, { shelves: [body / 2] }); k.fronts(dw, h - 0.16, d / 2 - 0.04, 1, 1, m, 0.11, w / 2 - dw / 2, 'barra');
     for (const s of [-1, 1]) k.box(T, body, bd, m, x + s * (nw / 2 - T / 2), 0.1, -0.02);
     for (const y of [0.1, h - 0.04 - T]) k.box(nw, T, bd, m, x, y, -0.02);
     k.box(nw, body, T, m, x, 0.1, -d / 2 + T / 2);
@@ -213,9 +285,9 @@ const B: Record<TypeId, Build> = {
     k.cyl(0.022, 0.2, mat(WHITE), 0, y - deep - 0.2); k.cyl(0.025, 0.003, mat(INOX, 0.3, 0.6), 0, y - deep + T);
     k.cyl(0.012, 0.16, mat(INOX, 0.25, 0.7), 0, h, -d / 2 + 0.035); k.box(0.02, 0.02, 0.15, mat(INOX, 0.25, 0.7), 0, h + 0.15, -d / 2 + 0.1);
   },
-  'armario-aereo': (k, { w, d, h }, c) => { k.box(w, h, d - 0.02, mat(shade(c, 0.95)), 0, 0, -0.01); k.fronts(w, h, d / 2 - 0.02, Math.max(1, Math.round(w / 0.42)), 1, mat(c), 0); },
+  'armario-aereo': (k, { w, d, h }, c) => { k.body(w, h, d - 0.02, mat(shade(c, 0.95)), 0, 0, -0.01, { shelves: h > 0.5 ? [h / 2] : [] }); k.fronts(w, h, d / 2 - 0.02, Math.max(1, Math.round(w / 0.42)), 1, mat(c), 0); },
   // Porta única que abre para cima, com puxador embaixo no centro.
-  'armario-basculante': (k, { w, d, h }, c) => { k.box(w, h, d - 0.02, mat(shade(c, 0.95)), 0, 0, -0.01); k.box(w - 0.008, h - 0.008, 0.018, mat(c), 0, 0.004, d / 2 - 0.011); k.ball(0.013, mat(DARK, 0.4, 0.5), 0, 0.05, d / 2 + 0.008); },
+  'armario-basculante': (k, { w, d, h }, c) => { k.body(w, h, d - 0.02, mat(shade(c, 0.95)), 0, 0, -0.01); const p = k.move('basculante', -Math.PI / 2, [0, h - 0.004, d / 2 - 0.002]); p.box(w - 0.008, h - 0.008, 0.018, mat(c), 0, 0.004, d / 2 - 0.011); p.ball(0.013, mat(DARK, 0.4, 0.5), 0, 0.05, d / 2 + 0.008); },
   'nicho-microondas': (k, { w, d, h }, c) => {
     const m = mat(c), T = 0.018; k.box(w, T, d, m); k.box(w, T, d, m, 0, h - T); for (const x of [-w / 2 + T / 2, w / 2 - T / 2, w * 0.28]) k.box(T, h, d, m, x); k.box(w, h, 0.01, m, 0, 0, -d / 2 + 0.005);
     const mw = w * 0.72; k.soft(mw, h * 0.72, d - 0.05, mat('#e4e6e6', 0.35, 0.3), -w * 0.115, T, 0.01, 0.012); k.box(mw * 0.74, h * 0.55, 0.006, mat('#9aa5a8', 0.12, 0.4), -w * 0.115 - mw * 0.09, T + h * 0.08, d / 2 - 0.013);
@@ -225,32 +297,57 @@ const B: Record<TypeId, Build> = {
 
   'cama-casal': (k, i, c) => bed(k, i, c, 2),
   'cama-solteiro': (k, i, c) => bed(k, i, c, 1),
+  // Base fechada até o piso, com o colchão sobre tampa que levanta; a cabeceira é só um painel fino.
+  'cama-bau': (k, { w, d, h }, c) => {
+    const P = 0.03, L = d - P, z = P / 2, wood = mat(c, 0.6), linen = mat('#e6e0d4', 0.95);
+    k.box(w, h, P, wood, 0, 0, -d / 2 + P / 2); for (let i = 1; i < 6; i++) k.box(0.006, h - 0.5, 0.004, mat(shade(c, 0.6)), -w / 2 + (i / 6) * w, 0.5, -d / 2 + P + 0.001);
+    k.box(w - 0.06, 0.05, L - 0.04, mat(DARK), 0, 0, z - 0.01); k.box(w, 0.27, L, wood, 0, 0.05, z); k.box(w + 0.002, 0.006, L + 0.002, mat(shade(c, 0.6)), 0, 0.29, z);
+    k.soft(w - 0.02, 0.22, L - 0.02, mat('#f4f1ea', 0.95), 0, 0.32, z, 0.07);
+    k.soft(w - 0.004, 0.1, L * 0.62, linen, 0, 0.47, d / 2 - L * 0.31 - 0.005, 0.045); k.soft(w, 0.06, L * 0.2, mat('#6f8f86', 0.95), 0, 0.54, d / 2 - L * 0.2, 0.028);
+    for (const s of [-1, 1]) { const p = k.soft(w / 2 - 0.1, 0.13, 0.38, mat('#fbfaf6', 0.95), s * w / 4, 0.54, -d / 2 + 0.28, 0.06); p.rotation.x = 0.22; }
+  },
+  // Maleiro em cima, portas embaixo e nicho na lateral -x, na altura do travesseiro, no lugar do criado-mudo.
+  'roupeiro-planejado': (k, { w, d, h }, c) => {
+    const body = mat(shade(c, 0.95)), m = mat(c, 0.45), base = 0.08, y0 = 0.6, y1 = 0.95, deep = Math.min(0.2, w * 0.3), bd = d - 0.02, split = h - 0.5, z = d / 2 - 0.02;
+    k.box(w, base, bd - 0.05, mat(shade(c, 0.7)), 0, 0, -0.035); k.body(w, y0 - base, bd, body, 0, base, -0.01); k.body(w, h - y1, bd, body, 0, y1, -0.01, { shelves: [split - y1 - 0.009], rod: split - y1 - 0.08 });
+    k.body(w - deep, y1 - y0, bd, body, deep / 2, y0, -0.01); k.box(deep, y1 - y0, 0.02, body, -w / 2 + deep / 2, y0, z - 0.01); k.box(deep, y1 - y0, 0.02, body, -w / 2 + deep / 2, y0, -d / 2 + 0.01);
+    k.box(deep, 0.01, bd, mat('#c8975f', 0.55), -w / 2 + deep / 2, y0, -0.01);
+    k.fronts(w, split - base, z, Math.max(1, Math.round(w / 0.48)), 1, m, base, 0, 'barra'); k.fronts(w, h - split, z, Math.max(1, Math.round(w / 0.48)), 1, m, split, 0, 'barra');
+  },
+  // Portas sem puxador e fita de luz embaixo.
+  'armario-ponte': (k, { w, d, h }, c) => {
+    const n = Math.max(1, Math.round(w / 0.46)), cw = w / n;
+    k.body(w, h, d - 0.02, mat(shade(c, 0.95)), 0, 0, -0.01, { shelves: h > 0.5 ? [h / 2] : [] });
+    for (let i = 0; i < n; i++) { const x = -w / 2 + cw * (i + 0.5); k.door(x, cw - 0.006, d / 2 - 0.02, i % 2 ? 1 : -1).box(cw - 0.006, h - 0.02, 0.018, mat(c, 0.45), x, 0.016, d / 2 - 0.011); }
+    k.box(w - 0.06, 0.006, 0.02, mat('#fff6df', 0.6, 0, '#ffe6b0'), 0, -0.004, -d / 2 + 0.06);
+  },
   berco: (k, { w, d, h }, c) => {
     const m = mat(c, 0.6); for (const s of [-1, 1]) k.soft(0.04, h, d, m, s * (w / 2 - 0.02), 0, 0, 0.018);
     const sh = h * 0.85;
     for (const s of [-1, 1]) { k.box(w - 0.08, 0.04, 0.03, m, 0, sh - 0.04, s * (d / 2 - 0.02)); k.box(w - 0.08, 0.05, 0.03, m, 0, 0.25, s * (d / 2 - 0.02)); for (let x = -w / 2 + 0.11; x < w / 2 - 0.06; x += 0.085) k.box(0.02, sh - 0.3, 0.015, m, x, 0.28, s * (d / 2 - 0.02)); }
     k.soft(w - 0.1, 0.12, d - 0.08, mat('#f7f3e8', 0.95), 0, 0.32, 0, 0.04); k.soft(0.2, 0.06, d * 0.55, mat('#cfdcc9', 0.95), -w / 2 + 0.2, 0.43, 0, 0.028);
   },
-  'criado-mudo': (k, { w, d, h }, c) => { k.box(w, h, d - 0.02, mat(c), 0, 0, -0.01); k.fronts(w, h - 0.04, d / 2 - 0.02, 1, 2, mat(c), 0.01, 0, 'barra'); },
+  'criado-mudo': (k, { w, d, h }, c) => { k.body(w, h, d - 0.02, mat(c), 0, 0, -0.01); k.fronts(w, h - 0.04, d / 2 - 0.02, 1, 2, mat(c), 0.01, 0, 'barra', d - 0.04); },
   'guarda-roupa': (k, { w, d, h }, c) => {
-    k.box(w, h, d - 0.05, mat(shade(c, 0.94)), 0, 0, -0.025); const n = Math.max(2, Math.round(w / 1.0)), cw = w / n;
+    const n = Math.max(2, Math.round(w / 1.0)), cw = w / n;
+    k.body(w, h, d - 0.05, mat(shade(c, 0.94)), 0, 0, -0.025, { shelves: [h - 0.4], split: Array.from({ length: n - 1 }, (_, i) => -w / 2 + cw * (i + 1)), rod: h - 0.48 });
     for (let i = 0; i < n; i++) {
-      const x = -w / 2 + cw * (i + 0.5), z = d / 2 - (i % 2 ? 0.012 : 0.034);
-      if (i === n - 1) { k.box(cw - 0.01, h - 0.08, 0.02, mat('#2c2723', 0.5), x, 0.04, z); k.box(cw - 0.09, h - 0.16, 0.004, mat('#cfd9dc', 0.06, 0.85), x, 0.08, z + 0.011); }
-      else { k.box(cw + 0.02, h - 0.08, 0.02, mat(c, 0.4), x, 0.04, z); for (const f of [0.36, 0.7]) k.box(cw + 0.02, 0.012, 0.004, mat('#9b9892', 0.4, 0.4), x, h * f, z + 0.011); }
+      const x = -w / 2 + cw * (i + 0.5), z = d / 2 - (i % 2 ? 0.012 : 0.034), p = k.move('correr', (i % 2 || i === n - 1 ? -1 : 1) * cw);
+      if (i === n - 1) { p.box(cw - 0.01, h - 0.08, 0.02, mat('#2c2723', 0.5), x, 0.04, z); p.box(cw - 0.09, h - 0.16, 0.004, mat('#cfd9dc', 0.06, 0.85), x, 0.08, z + 0.011); }
+      else { p.box(cw + 0.02, h - 0.08, 0.02, mat(c, 0.4), x, 0.04, z); for (const f of [0.36, 0.7]) p.box(cw + 0.02, 0.012, 0.004, mat('#9b9892', 0.4, 0.4), x, h * f, z + 0.011); }
     }
     for (const y of [0, h - 0.04]) k.box(w, 0.04, 0.05, mat('#b9b6b0', 0.4, 0.4), 0, y, d / 2 - 0.025);
   },
   'guarda-roupa-portas': (k, { w, d, h }, c) => {
     const n = Math.max(1, Math.round(w / 0.4)), cw = w / n, low = Math.min(0.39, h * 0.22), base = 0.06, z = d / 2 - 0.02, m = mat(c), knob = mat('#ffffff', 0.4);
-    k.box(w, h, d - 0.02, mat(shade(c, 0.94)), 0, 0, -0.01);
-    k.box(w - 0.006, low - base - 0.008, 0.018, m, 0, base, z + 0.009); k.ball(0.016, knob, 0, low - 0.07, z + 0.03);
+    k.body(w, h, d - 0.02, mat(shade(c, 0.94)), 0, 0, -0.01, { shelves: [low - 0.018, h - 0.35], rod: h - 0.43 });
+    const g = k.drawer(0, base, z, w, low - base, d - 0.04); g.box(w - 0.006, low - base - 0.008, 0.018, m, 0, base, z + 0.009); g.ball(0.016, knob, 0, low - 0.07, z + 0.03);
     for (let i = 0; i < n; i++) {
-      const x = -w / 2 + cw * (i + 0.5), side = n === 1 || i % 2 === 0 ? 1 : -1;
-      k.box(cw - 0.006, h - low - 0.004, 0.018, m, x, low, z + 0.009); k.ball(0.016, knob, x + side * (cw / 2 - 0.03), low + (h - low) * 0.42, z + 0.03);
+      const x = -w / 2 + cw * (i + 0.5), side = n === 1 || i % 2 === 0 ? 1 : -1, p = k.door(x, cw - 0.006, z, side === 1 ? -1 : 1);
+      p.box(cw - 0.006, h - low - 0.004, 0.018, m, x, low, z + 0.009); p.ball(0.016, knob, x + side * (cw / 2 - 0.03), low + (h - low) * 0.42, z + 0.03);
     }
   },
-  comoda: (k, { w, d, h }, c) => { k.box(w, h, d - 0.02, mat(c), 0, 0, -0.01); k.fronts(w, h - 0.05, d / 2 - 0.02, w > 1 ? 2 : 1, 4, mat(c), 0.02, 0, 'barra'); },
+  comoda: (k, { w, d, h }, c) => { k.body(w, h, d - 0.02, mat(c), 0, 0, -0.01, { split: w > 1 ? [0] : [] }); k.fronts(w, h - 0.05, d / 2 - 0.02, w > 1 ? 2 : 1, 4, mat(c), 0.02, 0, 'barra', d - 0.04); },
   // `h` vai do piso ao topo do colchão. Travesseiro no lado -x; a grade removível, de tela,
   // sobe além dele só nessa metade da frente, e a outra é a saída.
   'cama-box': (k, { w, d, h }, c) => {
@@ -270,8 +367,8 @@ const B: Record<TypeId, Build> = {
   'mini-cama': (k, { w, d, h }, c) => {
     const m = mat(c, 0.6), T = 0.035, base = h * 0.32, top = h * 0.53, iw = w - 2 * T, guard = iw * 0.5;
     for (const s of [-1, 1]) k.soft(T, s < 0 ? h : h * 0.82, d, m, s * (w / 2 - T / 2), 0, 0, 0.012);
-    k.box(iw, base, d - 0.07, mat(shade(c, 0.85), 0.7), 0, 0, -0.015);
-    k.fronts(iw, base - 0.05, d / 2 - 0.05, 2, 1, m, 0.03, 0, 'barra');
+    k.body(iw, base, d - 0.07, mat(shade(c, 0.85), 0.7), 0, 0, -0.015, { split: [0] });
+    k.fronts(iw, base - 0.05, d / 2 - 0.05, 2, 1, m, 0.03, 0, 'barra', d - 0.09);
     for (const s of [-1, 1]) k.box(iw, 0.05, 0.02, m, 0, base - 0.01, s * (d / 2 - 0.01));
     const rail = (len: number, x: number, z: number, y1: number) => {
       k.box(len, 0.035, 0.02, m, x, y1 - 0.035, z); const n = Math.max(2, Math.round(len / 0.1));
@@ -286,15 +383,15 @@ const B: Record<TypeId, Build> = {
   // Portas aos pares: cada par fecha um módulo de uns 60 cm.
   'guarda-roupa-palhinha': (k, { w, d, h }, c) => {
     const wood = mat(c, 0.6), white = mat('#f4f1ea', 0.5), S = 0.025, base = 0.065, head = 0.075, iw = w - 2 * S, n = 2 * Math.max(1, Math.round(w / 0.6)), cw = iw / n, dh = h - base - head, z = d / 2 - 0.028;
-    k.box(w, h, d - 0.03, wood, 0, 0, -0.015);
+    k.body(w, h, d - 0.03, wood, 0, 0, -0.015, { shelves: [h - head - 0.35], split: Array.from({ length: n / 2 - 1 }, (_, i) => -iw / 2 + 2 * cw * (i + 1)), rod: h - head - 0.43 });
     for (const s of [-1, 1]) k.box(S, h, d, wood, s * (w / 2 - S / 2)); k.box(w, S, d, wood, 0, h - S);
     k.box(iw, base, d - 0.01, wood); k.box(iw, head, d - 0.01, wood, 0, h - head);
     for (let i = 0; i < n; i++) {
-      const x = -iw / 2 + cw * (i + 0.5), side = i % 2 ? -1 : 1;
-      k.box(cw - 0.005, dh - 0.005, 0.018, white, x, base, z + 0.009);
+      const x = -iw / 2 + cw * (i + 0.5), side = i % 2 ? -1 : 1, p = k.door(x, cw - 0.005, z, i % 2 ? 1 : -1);
+      p.box(cw - 0.005, dh - 0.005, 0.018, white, x, base, z + 0.009);
       const ph = dh * 0.86, y = base + dh / 2;
-      k.add(pill(cw * 0.6 + 0.02, ph + 0.02), mat('#d8d0c0', 0.6), x, y, z + 0.019); k.add(pill(cw * 0.6, ph), texMat('palhinha'), x, y, z + 0.0205);
-      k.soft(0.02, 0.11, 0.022, mat('#d0a76c', 0.5), x + side * (cw / 2 - 0.035), base + dh * 0.45, z + 0.028, 0.009);
+      p.add(pill(cw * 0.6 + 0.02, ph + 0.02), mat('#d8d0c0', 0.6), x, y, z + 0.019); p.add(pill(cw * 0.6, ph), texMat('palhinha'), x, y, z + 0.0205);
+      p.soft(0.02, 0.11, 0.022, mat('#d0a76c', 0.5), x + side * (cw / 2 - 0.035), base + dh * 0.45, z + 0.028, 0.009);
     }
   },
   // Colunas em L e chapas dobradas, aberta dos quatro lados.
@@ -347,7 +444,10 @@ const B: Record<TypeId, Build> = {
     const b = k.cyl(0.5, 0.08, m, 0, 0.33, 0.07); b.scale.set(w, 1, d * 0.72); const s = k.cyl(0.5, 0.025, mat('#ffffff', 0.25), 0, 0.41, 0.07); s.scale.set(w * 0.98, 1, d * 0.7);
   },
   lavatorio: (k, { w, d, h }, c) => { k.cyl(0.08, h - 0.16, mat(c, 0.2), 0, 0, -d / 2 + 0.14, 0.1); basin(k, w, d, 0.16, h, c); },
-  espelheira: (k, { w, d, h }, c) => { k.box(w, h, d - 0.01, mat(c), 0, 0, -0.005); k.box(w * 0.72, h - 0.04, 0.006, mat('#d3dee0', 0.05, 0.9), w * 0.12, 0.02, d / 2 - 0.006); k.box(w + 0.02, 0.015, d, mat(c)); },
+  espelheira: (k, { w, d, h }, c) => {
+    k.body(w, h, d - 0.01, mat(c), 0, 0, -0.005, { shelves: [h * 0.34, h * 0.67] }); k.box(w * 0.26, h, 0.01, mat(c), -w * 0.37, 0, d / 2 - 0.015);
+    k.move('porta', Math.PI / 2, [w * 0.48, 0, d / 2 - 0.003]).box(w * 0.72, h - 0.04, 0.006, mat('#d3dee0', 0.05, 0.9), w * 0.12, 0.02, d / 2 - 0.006); k.box(w + 0.02, 0.015, d, mat(c));
+  },
   box: (k, { w, d, h }, c) => {
     const m = mat(c, 0.4, 0.3), f = 0.03; for (const x of [-w / 2 + f / 2, 0, w / 2 - f / 2]) k.box(f, h, d, m, x); k.box(w, f, d, m); k.box(w, f, d, m, 0, h - f);
     const g = k.box(w - f, h - f, 0.008, darkGlass, 0, f / 2); g.castShadow = false; k.ball(0.02, m, 0.08, 1.0, d / 2 + 0.02);

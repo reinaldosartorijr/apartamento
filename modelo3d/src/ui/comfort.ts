@@ -78,7 +78,7 @@ export function comfortPanel(app: App): HTMLElement {
   const ownShutters = own((s) => s.shutters === 'horario', hourPick('Desce às', (s) => s.shutFrom, (shutFrom) => C.setScenario({ shutFrom })), hourPick('Sobe às', (s) => s.shutTo, (shutTo) => C.setScenario({ shutTo })),
     pick<ShutterDrop>('Altura', (s) => s.drop, (drop) => ({ drop }), [['total', 'Inteira'], ['metade', 'Até a metade']]));
   const reset = btn('Restaurar cenário padrão', () => app.resetScenario(), { title: 'Volta dia, temperatura, janelas, porta do terraço, persianas, vento, ventiladores e exaustor. Não mexe nos móveis, nas outras portas nem na data.' }); sync.push(() => { reset.disabled = C.isDefault && !app.house.shutWindows; });
-  const cool = btn('Usar o plano mais fresco', () => app.applyCoolScenario(), { title: 'Janelas das 20h às 10h, persianas das 5h às 18h, ventiladores ligados e exaustor desligado. Não mexe nos móveis, no dia nem no vento.' });
+  const cool = btn('Usar o plano mais fresco', () => app.applyScenario(COOL_SCENARIO), { title: 'Janelas das 20h às 10h, persianas das 5h às 18h, ventiladores ligados e exaustor desligado. Não mexe nos móveis, no dia nem no vento.' });
   sync.push(() => { const s = C.scenario; cool.disabled = (Object.keys(COOL_SCENARIO) as (keyof typeof COOL_SCENARIO)[]).every((k) => JSON.stringify(s[k]) === JSON.stringify(COOL_SCENARIO[k])) && !app.house.shutWindows; });
   const scenario = h('details', {}, h('summary', {}, 'Cenário'),
     pick<DayKind>('Dia', (s) => s.day, (day) => ({ day }), [['tipico', 'Típico da estação'], ['quente', 'Muito quente']]),

@@ -8,13 +8,15 @@
  */
 import { typeOf, type TypeId } from './catalog';
 import { eachOpening, type Scenario } from './climate';
+import { roomAt } from './apartment';
 import { CURRENT_ITEMS, type Item } from './currentLayout';
 
-let n = 0;
-const put = (type: TypeId, x: number, z: number, rot: number, e: Partial<Pick<Item, 'w' | 'y' | 'name'>> = {}): Item => {
+type Extra = Partial<Pick<Item, 'w' | 'd' | 'h' | 'y' | 'color' | 'name'>>;
+const maker = (prefix: string) => { let n = 0; return (type: TypeId, x: number, z: number, rot: number, e: Extra = {}): Item => {
   const t = typeOf(type);
-  return { id: `fresco-${++n}`, type, x, z, rot, y: t.y ?? 0, w: t.w, d: t.d, h: t.h, color: t.color, ...e };
-};
+  return { id: `${prefix}-${++n}`, type, x, z, rot, y: t.y ?? 0, w: t.w, d: t.d, h: t.h, color: t.color, ...e };
+}; };
+const put = maker('fresco');
 
 /** Ventilador compacto em cada ponto de luz, menos o do banho: o forro rebaixado deixaria as pás baixas demais. */
 const fan = (x: number, z: number, name: string) => put('ventilador-plafon', x, z, 0, { y: 2.3, name });
@@ -36,8 +38,43 @@ export const COOL_ITEMS: Item[] = [
   put('ventilador-parede', 8.6, 0.177, 0, { name: 'Ventilador da cabeceira' }),
 ];
 
+/** Parte do cenário que o dono controla. */
+export type ScenarioPlan = Pick<Scenario, 'openings' | 'shutters' | 'shutFrom' | 'shutTo' | 'drop' | 'fans' | 'exhaust'>;
 /** O que o dono controla no dia: janelas das 20h às 10h, persianas das 5h às 18h, ventiladores ligados, exaustor desligado. Dia, vento e temperatura ficam como estão. */
-export const COOL_SCENARIO: Pick<Scenario, 'openings' | 'shutters' | 'shutFrom' | 'shutTo' | 'drop' | 'fans' | 'exhaust'> = {
+export const COOL_SCENARIO: ScenarioPlan = {
   openings: eachOpening(() => ({ plan: 'horario', gap: 'total', from: 20, to: 10 })),
   shutters: 'horario', shutFrom: 5, shutTo: 18, drop: 'total', fans: true, exhaust: false,
+};
+
+/**
+ * Ideia pronta "Quarto e escritório": dormitório 1 com móveis planejados para o casal dormir e trabalhar.
+ * A bancada fica sob a janela e a cama no fundo; o roupeiro e a ponte vão até perto do teto.
+ * No jantar, a escrivaninha dá lugar a um canto alemão. O resto da casa fica como está.
+ */
+const plan = maker('escritorio');
+const OLD_DESK = new Set<TypeId>(['escrivaninha', 'monitor', 'cadeira-gamer']);
+export const OFFICE_ITEMS: Item[] = [
+  ...CURRENT_ITEMS.filter((i) => roomAt(i.x, i.z)?.id !== 'dorm1' && !OLD_DESK.has(i.type)),
+  plan('cama-bau', 8.233, 2.138, 180),
+  plan('roupeiro-planejado', 7.057, 2.823, 180),
+  plan('armario-ponte', 8.233, 2.923, 180),
+  plan('prateleira', 8.233, 3.038, 180, { w: 1.38, d: 0.12, y: 1.2, name: 'Prateleira da cabeceira' }),
+  plan('bancada-dupla', 7.75, 0.277, 0),
+  // Gabinetes no nicho central; monitores nas pontas, para deixar a janela livre.
+  plan('gabinete-gamer', 7.62, 0.28, 0, { y: 0.08, name: 'Gabinete gamer da esquerda' }), plan('gabinete-gamer', 7.88, 0.28, 0, { y: 0.08, name: 'Gabinete gamer da direita' }),
+  plan('monitor-braco', 6.9, 0.13, 0, { y: 0.75, name: 'Monitor da esquerda' }), plan('monitor-braco', 8.6, 0.13, 0, { y: 0.75, name: 'Monitor da direita' }),
+  plan('notebook', 7.42, 0.3, 0, { y: 0.75, name: 'Notebook da esquerda' }), plan('notebook', 8.08, 0.3, 0, { y: 0.75, name: 'Notebook da direita' }),
+  plan('cadeira-gamer', 7.02, 0.87, 180, { name: 'Cadeira da esquerda' }), plan('cadeira-gamer', 8.48, 0.87, 180, { name: 'Cadeira da direita' }),
+  plan('armario-aereo', 6.752, 0.55, 90, { w: 1.05, h: 0.71, y: 1.75, color: '#f1efea', name: 'Armário aéreo do escritório' }),
+  // O compacto da circulação ajuda a trocar o ar do quarto pela porta aberta.
+  plan('ventilador-plafon', 7.75, 1.27, 0, { y: 2.3, name: 'Ventilador do dormitório 1' }), plan('ventilador-plafon', 4.84, 2.25, 0, { y: 2.3, name: 'Ventilador da circulação' }),
+  plan('ventilador-parede', 6.752, 1.42, 90), plan('climatizador', 6.81, 1.55, 165),
+  // Canto alemão entre as paredes do banho e da entrada, no lugar da escrivaninha; a mesa avança um pouco sobre os assentos.
+  plan('canto-alemao', 3.343, 3.398, 180), plan('mesa-redonda', 3.205, 3.21, 0, { color: '#b9854f', name: 'Mesa do canto alemão' }),
+];
+
+/** Tudo aberto, com as persianas dos quartos descidas só das 5h às 9h: barra o sol mais forte e deixa luz natural no expediente. */
+export const OFFICE_SCENARIO: ScenarioPlan = {
+  openings: eachOpening(() => ({ plan: 'abertas', gap: 'total', from: 18, to: 9 })),
+  shutters: 'horario', shutFrom: 5, shutTo: 9, drop: 'total', fans: true, exhaust: false,
 };

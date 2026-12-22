@@ -16,6 +16,8 @@ export interface Item {
   rot: number;
   w: number; d: number; h: number;
   color: string;
+  /** Cor da almofada, quando trocada; sem ela vale a do catálogo. */
+  cushion?: string;
   estimated?: boolean;
 }
 

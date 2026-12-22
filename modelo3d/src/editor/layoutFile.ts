@@ -21,6 +21,7 @@ export function importLayout(text: string): { name: string; items: Item[] } {
     return {
       id, type: i.type, x: i.x, z: i.z, y: i.y, rot: i.rot, w: i.w, d: i.d, h: i.h,
       color: /^#[0-9a-f]{6}$/i.test(i.color) ? i.color : typeOf(i.type).color,
+      ...(typeOf(i.type).cushion && /^#[0-9a-f]{6}$/i.test(i.cushion) ? { cushion: i.cushion } : {}),
       ...(typeof i.name === 'string' ? { name: i.name.slice(0, 80) } : {}),
       ...(i.estimated ? { estimated: true } : {}),
     };

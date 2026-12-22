@@ -2,10 +2,11 @@
 import { ROOMS, roomAt } from '../data/apartment';
 import { CATALOG, CATEGORIES, typeOf, type TypeId } from '../data/catalog';
 import type { Item } from '../data/currentLayout';
-import { COOL_ITEMS } from '../data/ideas';
+import { COOL_ITEMS, COOL_SCENARIO, OFFICE_ITEMS, OFFICE_SCENARIO, type ScenarioPlan } from '../data/ideas';
 import { SITE } from '../data/site';
 import { warnings } from '../editor/rules';
 import { BASE } from '../editor/store';
+import { partName } from '../scene/parts';
 import { ICONS } from '../scene/overlays';
 import { fmtHour, sunDay } from '../sun/sun';
 import type { App, WallMode } from '../app';
@@ -33,13 +34,16 @@ export function mountUI(root: HTMLElement, app: App) {
     const a = h('a', { href: URL.createObjectURL(new Blob([S.export()], { type: 'application/json' })), download: `${S.active.normalize('NFD').replace(/[^\w-]+/g, '-').toLowerCase()}.json` });
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
+  /** Cria o layout da ideia, aplica o cenário dela e abre o Conforto. */
+  const useIdea = (name: string, items: Item[], plan: ScenarioPlan, what: string) => {
+    const n = S.addIdea(name, items); app.applyScenario(plan); if (!app.comfort.on) app.comfort.toggle(true); tab(2); refresh(); menu.open = false;
+    say(`Layout "${n}" criado e cenário trocado: ${what}. Volte em Conforto > Restaurar cenário padrão.`);
+  };
   const menu = h('details', { class: 'menu' }, h('summary', {}, 'Layout'), h('div', { class: 'pop' },
     btn('Exportar arquivo', save), btn('Importar arquivo', () => file.click()),
     btn('Restaurar móveis originais', () => { S.restore(); say('Móveis originais de volta. Use Desfazer para voltar atrás.'); }),
-    btn('Ideia pronta: mais fresco', () => {
-      const n = S.addIdea('Mais fresco', COOL_ITEMS); app.applyCoolScenario(); if (!app.comfort.on) app.comfort.toggle(true); tab(2); refresh(); menu.open = false;
-      say(`Layout "${n}" criado e cenário trocado: janelas das 20h às 10h, persianas das 5h às 18h. Volte em Conforto > Restaurar cenário padrão.`);
-    }, { title: 'Ventiladores de teto, climatizadores e blackout, mais o plano de janelas e persianas que deixou a casa mais fresca na simulação' }),
+    btn('Ideia pronta: mais fresco', () => useIdea('Mais fresco', COOL_ITEMS, COOL_SCENARIO, 'janelas das 20h às 10h, persianas das 5h às 18h'), { title: 'Ventiladores de teto, climatizadores e blackout, mais o plano de janelas e persianas que deixou a casa mais fresca na simulação' }),
+    btn('Ideia pronta: quarto e escritório', () => useIdea('Quarto e escritório', OFFICE_ITEMS, OFFICE_SCENARIO, 'janelas abertas, persianas descidas das 5h às 9h'), { title: 'Dormitório 1 com planejados para o casal dormir e trabalhar, e canto alemão no lugar da escrivaninha' }),
   ));
   let armed = 0;
   const del = btn('Excluir este layout', () => {
@@ -90,22 +94,27 @@ export function mountUI(root: HTMLElement, app: App) {
   };
   const drawInsp = () => {
     const i = S.current; insp.hidden = !i || app.mode !== 'topo'; if (!i) return;
-    const t = typeOf(i.type), w = warnings(i, S.items);
+    const t = typeOf(i.type), w = warnings(i, S.items), parts = app.partsState(i.id);
     const name = h('input', { class: 'name', value: labelOf(i), 'aria-label': 'Nome', maxlength: 80, onchange: () => S.patch(i.id, { name: name.value.trim() || undefined }) });
     const color = h('input', { type: 'color', value: i.color, onchange: () => S.patch(i.id, { color: color.value }) });
+    const cushion = t.cushion ? h('input', { type: 'color', value: i.cushion ?? t.cushion, onchange: () => S.patch(i.id, { cushion: cushion!.value }) }) : null;
     insp.replaceChildren(
       h('div', { class: 'title' }, name, btn('×', () => S.select(null), { class: 'x', 'aria-label': 'Fechar' })),
       i.estimated ? h('p', { class: 'est' }, h('span', {}, 'Medida estimada pelo vídeo. Confira com trena.'), btn('Conferi', () => S.patch(i.id, { estimated: undefined }))) : h('span', { class: 'hint' }, t.cat),
       h('div', { class: 'nums' }, field('Largura', i.w, (v) => app.resize3({ w: v })), field('Profund.', i.d, (v) => app.resize3({ d: v })), field('Altura', i.h, (v) => app.resize3({ h: v }), 1, 250),
         t.mount === 'parede' || t.mount === 'apoio' ? field('Do piso', i.y, (v) => app.resize3({ y: v }), 0, 240) : null),
-      h('label', { class: 'color' }, 'Cor', color),
+      h('label', { class: 'color' }, cushion ? 'Cor da madeira' : 'Cor', color),
+      ...(cushion ? [h('label', { class: 'color' }, 'Cor da almofada', cushion)] : []),
       t.mount === 'teto' ? h('p', { class: 'hint' }, 'Preso a um ponto de luz do teto. Arraste para trocar de ponto.')
         : t.mount === 'parede' ? h('p', { class: 'hint' }, 'Arraste: encosta e gira na parede mais próxima.')
         : h('div', { class: 'btns' }, btn('Girar 90°', () => app.rotate(90), { title: 'R' }), btn('Girar 15°', () => app.rotate(15), { title: 'Shift + R' })),
+      ...(parts ? [h('div', { class: 'btns' }, btn(parts.open ? 'Fechar portas e gavetas' : 'Abrir portas e gavetas', () => app.toggleParts(i.id), { title: 'E. Para abrir uma só, clique nela' }))] : []),
       h('div', { class: 'btns' }, btn('Duplicar', () => app.duplicate(), { title: 'Ctrl/Cmd + D' }), btn('Remover', () => S.remove(i.id), { class: 'danger', title: 'Delete' })),
       w.length ? h('ul', { class: 'warns' }, ...w.map((x) => h('li', {}, x))) : h('p', { class: 'ok' }, 'Cabe no lugar, sem conflitos.'),
     );
   };
+
+  app.onParts = drawInsp;
 
   // ---------- Exibição ----------
   const toggle = (label: string, get: () => boolean, set: (v: boolean) => void, title = '') => { const b = btn(label, () => { set(!get()); refresh(); }, { title }); refreshers.push(() => b.setAttribute('aria-pressed', String(get()))); return b; };
@@ -163,14 +172,17 @@ export function mountUI(root: HTMLElement, app: App) {
   const tip = h('div', { class: 'tip', hidden: true }); app.onTip = (t, x, y) => { tip.hidden = !t; if (t) { tip.textContent = t; tip.style.transform = `translate(${Math.min(x + 14, innerWidth - 230)}px, ${y + 16}px)`; } };
   const cross = h('div', { class: 'cross', 'aria-hidden': true }), prompt = h('div', { class: 'prompt', role: 'status' });
   const rooms = h('nav', { class: 'bar rooms', 'aria-label': 'Ir para o cômodo' }, ...ROOMS.map((r) => btn(r.label.split(' /')[0], () => app.goTo(r.id))));
+  // Procurar o móvel na mira percorre a cena: algumas vezes por segundo bastam.
+  let aimed: ReturnType<App['aim']> = null, aimAt = 0;
   app.onFrame = () => {
     const look = app.mode === 'topo' ? app.orbit.target.clone().sub(app.topCam.position) : null;
     const lx = look ? look.x : -Math.sin(app.walk.yaw), lz = look ? look.z : -Math.cos(app.walk.yaw);
     const head = app.facade + (Math.atan2(lx, -lz) * 180) / Math.PI; needle.style.transform = `rotate(${-head}deg)`;
     const a = (-head * Math.PI) / 180; north.style.transform = `translate(${Math.sin(a) * 30}px, ${-Math.cos(a) * 30}px)`;
     if (app.mode === 'caminhar') {
-      const d = app.doorNear(), door = d ? app.house.doors.get(d)! : null, locked = document.pointerLockElement === app.renderer.domElement;
-      const t = door?.slide && !door.plan ? `${door.label}: fechada pelo cenário neste horário` : door ? `E: ${door.open ? 'fechar' : 'abrir'} ${door.label.charAt(0).toLowerCase()}${door.label.slice(1)}` : locked ? '' : 'WASD ou setas andam · arraste para olhar · clique para prender o mouse (Esc solta)';
+      if (performance.now() - aimAt > 120) { aimAt = performance.now(); aimed = app.aim(); }
+      const d = aimed ? null : app.doorNear(), door = d ? app.house.doors.get(d)! : null, locked = document.pointerLockElement === app.renderer.domElement;
+      const t = aimed ? `E: ${aimed.part.open ? 'fechar' : 'abrir'} ${partName(aimed.part.kind)} · ${labelOf(aimed.item)}` : door?.slide && !door.plan ? `${door.label}: fechada pelo cenário neste horário` : door ? `E: ${door.open ? 'fechar' : 'abrir'} ${door.label.charAt(0).toLowerCase()}${door.label.slice(1)}` : locked ? '' : 'WASD ou setas andam · arraste para olhar · clique para prender o mouse (Esc solta)';
       if (prompt.textContent !== t) prompt.textContent = t;
     }
   };
@@ -185,11 +197,12 @@ export function mountUI(root: HTMLElement, app: App) {
     if (mod && e.code === 'KeyY') { e.preventDefault(); S.redo(); return; }
     if (app.mode === 'caminhar') {
       if (mod) return; if (/^(Key[WASD]|Arrow|Shift)/.test(e.code)) { app.walk.keys.add(e.code); if (e.code.startsWith('Arrow')) e.preventDefault(); }
-      if (e.code === 'KeyE' && !e.repeat) { const d = app.doorNear(); if (d) app.toggleDoor(d); } return;
+      if (e.code === 'KeyE' && !e.repeat) app.use(); return;
     }
     if (e.key === 'Escape') { if (app.measuring) { app.measuring = false; L.clearTape(); refresh(); } else S.select(null); return; }
     if (!S.current) return;
     if (mod && e.code === 'KeyD') { e.preventDefault(); app.duplicate(); } else if (mod) return;
+    else if (e.code === 'KeyE') { if (!e.repeat) app.toggleParts(S.current.id); }
     else if (e.code === 'KeyR') app.rotate(e.shiftKey ? 15 : 90);
     else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); S.remove(S.current.id); }
     else if (e.key.startsWith('Arrow')) { e.preventDefault(); const s = e.shiftKey ? 0.01 : 0.05; app.nudge(e.key === 'ArrowLeft' ? -s : e.key === 'ArrowRight' ? s : 0, e.key === 'ArrowUp' ? -s : e.key === 'ArrowDown' ? s : 0); }
