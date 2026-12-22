@@ -9,6 +9,7 @@ import { SITE } from '../src/data/site';
 import { DOORS, SOLIDS, WALKER_RADIUS, blocksDoor, cornerBenchParts, doorGeometry, freeSpot, hitsWall, isFree, itemsOverlap, resolve, snap, walkSolids, warnings } from '../src/editor/rules';
 import { exportLayout, importLayout } from '../src/editor/layoutFile';
 import { buildItem } from '../src/scene/furniture';
+import { partsOf } from '../src/scene/parts';
 import { sunDay, sunPosition, sunVector } from '../src/sun/sun';
 
 const make = (type: keyof typeof CATALOG, x = 3, z = 2, e: Partial<Item> = {}): Item => {
@@ -97,10 +98,8 @@ describe('móveis atuais', () => {
   it('pia: três gavetas do lado da geladeira e duas portas do lado do cooktop', () => {
     const by = (t: string) => CURRENT_ITEMS.find((i) => i.type === t)!, sink = by('bancada-pia');
     const g = buildItem(sink); g.position.set(sink.x, sink.y, sink.z); g.rotation.y = (sink.rot * Math.PI) / 180; g.updateMatrixWorld(true);
-    // Frentes: chapas de 1,8 cm de espessura na face da bancada.
-    const fronts = g.children.map((o) => new Box3().setFromObject(o as Mesh)).filter((b) => Math.abs(b.max.x - b.min.x - 0.018) < 1e-6)
-      .map((b) => ({ z: b.getCenter(new Vector3()).z, h: b.max.y - b.min.y }));
-    const drawers = fronts.filter((f) => f.h < 0.3), doors = fronts.filter((f) => f.h > 0.6);
+    const at = (kind: string) => partsOf(g).filter((p) => p.kind === kind).map((p) => ({ z: new Box3().setFromObject(p.obj).getCenter(new Vector3()).z }));
+    const drawers = at('gaveta'), doors = at('porta');
     expect([drawers.length, doors.length]).toEqual([3, 2]);
     expect(by('geladeira').z).toBeGreaterThan(sink.z); expect(by('bancada-cooktop').z).toBeLessThan(sink.z);
     for (const a of drawers) for (const b of doors) expect(a.z).toBeGreaterThan(b.z);

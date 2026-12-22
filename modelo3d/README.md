@@ -15,12 +15,16 @@ Modelo do apartamento (Torre 2, final 10) feito a partir da planta em PDF, com a
 | Duplicar / remover | `Ctrl/Cmd + D` / `Delete` |
 | Desfazer / refazer | `Ctrl/Cmd + Z` / `Ctrl/Cmd + Shift + Z` |
 | Abrir ou fechar porta ou janela | clicar nela |
+| Abrir ou fechar armário ou gaveta | clicar no móvel e depois na porta ou gaveta; `E` abre ou fecha todas |
 
 | Caminhar | |
 |---|---|
 | Andar / correr | `WASD` ou setas / `Shift` |
 | Olhar | arrastar, ou clicar para prender o mouse (`Esc` solta) |
 | Porta ou janela | `E` |
+| Armário ou gaveta | apontar para a peça, a até 2 m, e `E` |
+
+Portas e gavetas de móveis servem para ver o interior e o espaço que ocupam abertas. O modelo não avisa se batem em outro móvel ou na parede, elas não seguram quem caminha e voltam fechadas quando a página é recarregada. Nas portas de correr, abrir uma folha fecha a outra.
 
 As mudanças são gravadas no navegador. Use **Nova ideia** para experimentar sem mexer no layout "Atual" e **Layout > Exportar arquivo** para guardar uma cópia.
 
