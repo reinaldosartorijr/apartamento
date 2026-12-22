@@ -3,6 +3,10 @@ import * as THREE from 'three';
 import { BATH_CEILING, CEILING, CLADDINGS, PARAPET, ROOMS, SLABS, SOFFITS, WALLS, roomAt, slidingPassage, wallBoxes, type Box, type Opening, type OpeningGroup, type Wall, type WallKind } from '../data/apartment';
 import { CEILING_LIGHTS } from '../data/utilities';
 import { JAMB, doorGeometry } from '../editor/rules';
+import type { Walls } from '../data/finishes';
+import { faceById } from '../editor/faces';
+import type { Images } from '../editor/images';
+import { buildFinish, disposeFinish } from './finishes';
 import { ghost, glass, mat, texMat, texPlane, type TexName } from './materials';
 
 export const LOW = 0.16;
@@ -39,6 +43,8 @@ export class House {
   doors = new Map<string, DoorView>();
   shutters = new Map<string, { closed: number; target: number; set(v: number): void }>();
   lamps: THREE.PointLight[] = [];
+  private finishes = new Map<string, { key: string; full: THREE.Group; low: THREE.Group }>();
+  private highlight = false;
   private bulbs: THREE.MeshStandardMaterial;
   private kinds = {} as Record<WallKind, THREE.MeshStandardMaterial>;
   private caps = {} as Record<WallKind, THREE.MeshStandardMaterial>;
@@ -214,7 +220,26 @@ export class House {
   }
 
   setLights(on: boolean) { for (const l of this.lamps) l.intensity = on ? 3.2 : 0; this.bulbs.emissiveIntensity = on ? 1.4 : 0; }
-  setHighlight(on: boolean) { for (const k of Object.keys(this.kinds) as WallKind[]) { this.kinds[k].color.set(WALL_COLORS[k][on ? 1 : 0]); this.caps[k].color.set(on ? WALL_COLORS[k][1] : CAP); } }
+  /** Aplica os acabamentos, refazendo só as faces que mudaram. */
+  setFinishes(walls: Walls, images: Images) {
+    let changed = false;
+    for (const id of new Set([...this.finishes.keys(), ...Object.keys(walls)])) {
+      const f = faceById(id), v = walls[id], old = this.finishes.get(id);
+      // A imagem pode terminar de carregar depois do layout: entra na chave para a face ser refeita.
+      const key = v ? JSON.stringify([v, !!images.get(v.low?.image), !!images.get(v.high?.image)]) : '';
+      if (!f || (old?.key ?? '') === key) continue;
+      changed = true;
+      if (old) { for (const g of [old.full, old.low]) { g.removeFromParent(); disposeFinish(g); } this.finishes.delete(id); }
+      if (!v) continue;
+      const view = this.walls.find((w) => w.wall.id === f.wall)!, n = { key, ...buildFinish(f, v, images, LOW) };
+      n.full.visible = n.low.visible = !this.highlight; view.full.add(n.full); view.low.add(n.low);
+      if (view.lowered) setGhost(n.full, true);
+      this.finishes.set(id, n);
+    }
+    return changed;
+  }
+  /** Mostra o tipo de cada parede; os acabamentos somem enquanto isso, para não cobrir as cores. */
+  setHighlight(on: boolean) { this.highlight = on; for (const f of this.finishes.values()) f.full.visible = f.low.visible = !on; for (const k of Object.keys(this.kinds) as WallKind[]) { this.kinds[k].color.set(WALL_COLORS[k][on ? 1 : 0]); this.caps[k].color.set(on ? WALL_COLORS[k][1] : CAP); } }
 
   /** Oculta o teto da imagem, mantendo a sombra dele. */
   setCeiling(visible: boolean) { setGhost(this.ceiling, !visible); }
@@ -223,14 +248,14 @@ export class House {
 
   private lower(v: WallView, on: boolean) { if (v.lowered !== on) { v.lowered = on; v.low.visible = on; setGhost(v.full, on); } }
 
-  setWalls(mode: 'altas' | 'auto' | 'baixas', dir?: { x: number; z: number }) {
+  setWalls(mode: 'altas' | 'auto' | 'baixas', dir?: { x: number; z: number }, keep?: string) {
     let changed = false;
     for (const v of this.walls) {
       let low = mode === 'baixas';
       if (mode === 'auto' && dir) {
         const c = v.wall.axis === 'x' ? dir.z : dir.x;
         // Rebaixa shafts e a parede que esconde um cômodo atrás dela.
-        low = v.wall.kind === 'shaft' || (Math.abs(c) > 0.2 && (c > 0 ? v.back : v.front));
+        low = v.wall.id !== keep && (v.wall.kind === 'shaft' || (Math.abs(c) > 0.2 && (c > 0 ? v.back : v.front)));
       }
       if (v.lowered !== low) { this.lower(v, low); changed = true; }
     }

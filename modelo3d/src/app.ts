@@ -5,15 +5,18 @@ import { CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { ROOMS, WALLS, roomAt, type OpeningGroup } from './data/apartment';
 import { CATALOG, typeOf, type TypeId } from './data/catalog';
+import type { FaceFinish, Part as WallPart } from './data/finishes';
 import type { Item } from './data/currentLayout';
 import { allOpen, openingsAt, shuttersAt, type WindowPlan } from './data/climate';
 import type { ScenarioPlan } from './data/ideas';
 import { SITE } from './data/site';
 import { corners, freeSpot, hitsWall, itemsOverlap, riders, snap, walkSolids, warnings, type Pt } from './editor/rules';
+import { bandOf, faceAt, faceById, type WallFace } from './editor/faces';
 import { Store, newId } from './editor/store';
 import { Comfort } from './modes/comfort';
 import { Walk } from './modes/walk';
 import { Exterior } from './scene/exterior';
+import { dropPaper } from './scene/finishes';
 import { buildItem, disposeItem } from './scene/furniture';
 import { House, setGhost } from './scene/house';
 import { keepOpen, partsOf, setPart, stepParts, type Part } from './scene/parts';
@@ -38,7 +41,10 @@ export class App {
   comfort = new Comfort();
   mode: Mode = 'topo';
   wallMode: WallMode = 'auto';
-  showItems = true; measuring = false; lights: 'auto' | 'on' | 'off' = 'auto';
+  showItems = true; measuring = false; painting = false;
+  /** Face e parte escolhidas na ferramenta Paredes. */
+  face: string | null = null; facePart: WallPart = 'high';
+  lights: 'auto' | 'on' | 'off' = 'auto';
   facade = SITE.facadeAzimuth;
   date = { y: 2026, m: 12, d: 21 }; hour = 8; playing = false;
   sun: SunPosition = { azimuth: 0, altitude: 0 };
@@ -46,7 +52,7 @@ export class App {
   walkCam = new THREE.PerspectiveCamera(72, 1, 0.04, 4000);
   orbit: OrbitControls;
   walk = new Walk(this.walkCam);
-  onSun = () => {}; onMode = () => {}; onTip: (t: string | null, x: number, y: number) => void = () => {}; onFrame = () => {}; onParts = () => {}; onNotice: (t: string) => void = () => {};
+  onSun = () => {}; onMode = () => {}; onTip: (t: string | null, x: number, y: number) => void = () => {}; onFrame = () => {}; onParts = () => {}; onFace = () => {}; onNotice: (t: string) => void = () => {};
 
   private views = new Map<string, View>();
   private sunLight = new THREE.DirectionalLight('#fff2dc', 3);
@@ -55,6 +61,8 @@ export class App {
   private fill = new THREE.DirectionalLight('#ffffff', 0.5);
   private items = new THREE.Group();
   private outline = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#12a594', depthTest: false, transparent: true, toneMapped: false }));
+  private faceLine = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#12a594', depthTest: false, transparent: true, toneMapped: false }));
+  private hoverLine = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#e0912f', depthTest: false, transparent: true, toneMapped: false }));
   private ray = new THREE.Raycaster();
   private solids: Pt[][] = [];
   private last = performance.now();
@@ -73,7 +81,8 @@ export class App {
     Object.assign(s.shadow.camera, { left: -6.5, right: 6.5, top: 6.5, bottom: -6.5, near: 1, far: 50 });
     s.target.position.set(4.4, 1, 1.5); this.fill.position.set(3, 10, 9);
     this.outline.renderOrder = 40; this.outline.visible = false;
-    this.scene.add(s, s.target, this.hemi, this.ambient, this.fill, this.house.group, this.items, this.outside.group, this.layers.labels, this.layers.electric, this.layers.hydraulic, this.layers.tape, this.comfort.layer.group, this.outline);
+    for (const l of [this.faceLine, this.hoverLine]) { l.renderOrder = 40; l.visible = false; l.frustumCulled = false; }
+    this.scene.add(s, s.target, this.hemi, this.ambient, this.fill, this.house.group, this.items, this.outside.group, this.layers.labels, this.layers.electric, this.layers.hydraulic, this.layers.tape, this.comfort.layer.group, this.outline, this.faceLine, this.hoverLine);
 
     this.topCam.position.set(7.9, 13.4, 9.6);
     this.orbit = new OrbitControls(this.topCam, r.domElement);
@@ -82,6 +91,7 @@ export class App {
     this.orbit.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
 
     this.store.on(() => this.sync()); this.sync();
+    this.store.images.on(() => { if (this.house.setFinishes(this.store.walls, this.store.images)) this.dirty(); }); void this.store.images.load();
     this.bindPointer(); this.setSun(); this.setMode('topo');
     new ResizeObserver(() => this.resize()).observe(host); this.resize(); this.homeView();
     r.setAnimationLoop(() => this.frame());
@@ -105,6 +115,7 @@ export class App {
     }
     for (const [id, v] of this.views) if (!seen.has(id)) { this.items.remove(v.group); disposeItem(v.group); this.views.delete(id); }
     this.house.setFans(new Set(this.store.items.filter((i) => typeOf(i.type).ceilingFan).map((i) => `${i.x},${i.z}`)));
+    this.house.setFinishes(this.store.walls, this.store.images); this.refreshFace();
     this.refreshSolids(); this.refreshHidden(); this.refreshOutline(); this.dirty();
   }
   refreshSolids() { this.solids = walkSolids(this.showItems ? this.store.items : [], this.house.isPassable); }
@@ -127,6 +138,40 @@ export class App {
     const e = 0.012, c = corners({ ...i, w: i.w + 2 * e, d: i.d + 2 * e }), p: number[] = [], y0 = i.y + 0.006, y1 = i.y + i.h + e;
     for (let k = 0; k < 4; k++) { const a = c[k], b = c[(k + 1) % 4]; p.push(a[0], y0, a[1], b[0], y0, b[1], a[0], y1, a[1], b[0], y1, b[1], a[0], y0, a[1], a[0], y1, a[1]); }
     this.outline.geometry.dispose(); this.outline.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); this.outline.frustumCulled = false;
+  }
+
+  // ---------- Paredes ----------
+  setPainting(on: boolean) {
+    this.painting = on; if (on) { this.measuring = false; this.layers.clearTape(); document.exitPointerLock?.(); this.store.select(null); }
+    this.hoverFace(null); this.refreshFace(); this.onFace();
+  }
+  /** Escolhe uma face. Com `look`, a câmera vai para a frente dela. */
+  selectFace(id: string | null, part: WallPart = 'high', look = false) {
+    const f = faceById(id); this.face = f?.id ?? null; this.facePart = f && this.store.walls[f.id]?.split ? part : 'high';
+    if (f && look) this.lookFace(f); this.refreshFace(); this.onFace();
+  }
+  private lookFace(f: WallFace) {
+    const m = (f.a + f.b) / 2, [x, z, nx, nz] = f.axis === 'x' ? [m, f.at, 0, f.n] : [f.at, m, f.n, 0];
+    if (this.mode === 'caminhar') { this.goTo(f.room); this.walk.yaw = Math.atan2(this.walk.x - x, this.walk.z - z); this.walk.pitch = 0; }
+    else { this.orbit.target.set(x, 0.9, z); this.topCam.position.set(x + nx * 5.2, 5, z + nz * 5.2); }
+  }
+  /** Mostra um acabamento sem gravar, enquanto a cor é escolhida. */
+  previewFace(v: FaceFinish) { if (this.face) this.house.setFinishes({ ...this.store.walls, [this.face]: v }, this.store.images); }
+  /** Retira uma imagem que nenhum layout usa. */
+  removeImage(id: string) { void this.store.images.remove(id); dropPaper(id); }
+  private drawFace(l: THREE.LineSegments, f: WallFace | undefined, part: WallPart) {
+    l.visible = this.painting && !!f; if (!l.visible || !f) return;
+    const [y0, y1] = bandOf(f, this.store.walls[f.id], part), o = f.at + f.n * 0.02, e = 0.01, at = (t: number, y: number) => (f.axis === 'x' ? [t, y, o] : [o, y, t]);
+    const c = [at(f.a + e, y0 + e), at(f.b - e, y0 + e), at(f.b - e, y1 - e), at(f.a + e, y1 - e)];
+    l.geometry.dispose(); l.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(c.flatMap((p, k) => [...p, ...c[(k + 1) % 4]]), 3));
+  }
+  private refreshFace() { if (this.face && !this.store.walls[this.face]?.split) this.facePart = 'high'; this.drawFace(this.faceLine, faceById(this.face), this.facePart); }
+  private hoverFace(p: { face: WallFace; part: WallPart } | null) { this.drawFace(this.hoverLine, p && (p.face.id !== this.face || p.part !== this.facePart) ? p.face : undefined, p?.part ?? 'high'); }
+  /** Face sob o ponteiro. Os móveis não atrapalham: a busca só olha a casa. */
+  private pickFace(e: { clientX: number; clientY: number }): { face: WallFace; part: WallPart } | null {
+    this.cast(e); const h = this.ray.intersectObject(this.house.group, true).find((h) => h.object instanceof THREE.Mesh && !h.object.userData.real && this.shown(h.object)); if (!h?.face) return null;
+    const n = h.face.normal.clone().transformDirection(h.object.matrixWorld), face = h.object.userData.floor ? undefined : faceAt(h.point.x, h.point.z, n.x, n.z); if (!face) return null;
+    const s = this.store.walls[face.id]?.split; return { face, part: s && h.point.y < s ? 'low' : 'high' };
   }
 
   /** Cria um item do catálogo no espaço livre mais próximo do centro da vista. */
@@ -188,13 +233,15 @@ export class App {
     this.layers.setWalking(!top);
     this.scene.background = top ? new THREE.Color('#dfe8e4') : null; this.scene.fog = top ? null : this.outside.fog;
     if (top) document.exitPointerLock?.(); else { this.measuring = false; this.walk.keys.clear(); }
-    this.applyWalls(true); this.refreshOutline(); this.setSun(); this.onMode();
+    this.applyWalls(true); this.refreshOutline(); this.hoverFace(null); this.setSun(); this.onMode();
   }
   applyWalls(force = false) {
     const d = this.topCam.position.clone().sub(this.orbit.target), overhead = d.y / d.length() > 0.96; d.y = 0; d.normalize();
     // Vista quase vertical funciona como planta: todas as paredes baixas.
     const m = this.mode === 'caminhar' ? 'altas' : this.wallMode === 'auto' && overhead ? 'baixas' : this.wallMode;
-    if (this.house.setWalls(m, d) || force) this.refreshHidden();
+    // A parede escolhida na ferramenta Paredes fica em pé enquanto a vista está de frente para ela.
+    const f = this.painting ? faceById(this.face) : undefined, keep = f && (f.axis === 'x' ? d.z : d.x) * f.n > 0 ? f.wall : undefined;
+    if (this.house.setWalls(m, d, keep) || force) this.refreshHidden();
   }
   goTo(roomId: string) {
     const r = ROOMS.find((r) => r.id === roomId); if (!r) return;
@@ -263,6 +310,7 @@ export class App {
     const el = this.renderer.domElement; let down: { x: number; y: number; id: number; item: string | null; part?: Part | null; near: boolean; door?: string } | null = null;
     el.addEventListener('pointerdown', (e) => {
       el.focus({ preventScroll: true }); if (e.button !== 0) return;
+      if (this.painting) { down = { x: e.clientX, y: e.clientY, id: e.pointerId, item: null, near: false }; return; }
       const p = this.mode === 'topo' || !document.pointerLockElement ? this.pick(e) : null; down = { x: e.clientX, y: e.clientY, id: e.pointerId, item: p?.item ?? null, part: p?.part, near: !!p && p.distance < REACH, door: p?.door };
       if (this.mode === 'topo' && p?.item && !this.measuring) {
         const i = this.store.items.find((x) => x.id === p.item)!; this.orbit.enabled = false; el.setPointerCapture(e.pointerId);
@@ -270,7 +318,7 @@ export class App {
       }
     }, true);
     el.addEventListener('pointermove', (e) => {
-      if (this.mode === 'caminhar') { if (document.pointerLockElement === el) this.walk.look(e.movementX, e.movementY); else if (down) this.walk.look(-e.movementX, -e.movementY, 0.0036); return; }
+      if (this.mode === 'caminhar') { if (document.pointerLockElement === el) this.walk.look(e.movementX, e.movementY); else if (down) this.walk.look(-e.movementX, -e.movementY, 0.0036); else if (this.painting) this.hover(e); return; }
       const far = down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4;
       if (this.drag && (far || this.drag.moved)) {
         const g = this.drag, p = new THREE.Vector3(); if (!this.cast(e).ray.intersectPlane(g.plane, p)) return;
@@ -287,6 +335,7 @@ export class App {
       const g = this.drag, d = down; down = null; this.drag = null; this.orbit.enabled = this.mode === 'topo';
       if (g?.moved) { this.store.commit(g.result); return; }
       if (!d || e.type === 'pointercancel' || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 4) return;
+      if (this.painting) { const p = this.pickFace(e); if (p) this.selectFace(p.face.id, p.part); return; }
       if (this.mode === 'caminhar') {
         if (document.pointerLockElement === el) this.use();
         else if (d.door) this.toggleDoor(d.door); else if (d.part && d.near) this.togglePart(d.item!, d.part); else void Promise.resolve(el.requestPointerLock?.()).catch(() => {});
@@ -300,6 +349,7 @@ export class App {
     el.addEventListener('contextmenu', (e) => e.preventDefault());
   }
   private hover(e: PointerEvent) {
+    if (this.painting) { const p = this.pickFace(e); this.hoverFace(p); this.renderer.domElement.style.cursor = p ? 'pointer' : ''; this.onTip(p?.face.label ?? null, e.clientX, e.clientY); return; }
     const r = this.cast(e), layers = [this.layers.electric, this.layers.hydraulic].filter((l) => l.visible);
     const h = layers.length ? r.intersectObjects(layers, true).sort((a, b) => b.object.renderOrder - a.object.renderOrder)[0] : undefined;
     if (h) { this.onTip(h.object.userData.tip, e.clientX, e.clientY); return; }

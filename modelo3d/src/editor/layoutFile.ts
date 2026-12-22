@@ -1,12 +1,16 @@
 import { CATALOG, typeOf } from '../data/catalog';
 import type { Item } from '../data/currentLayout';
+import { readWalls, type Walls } from '../data/finishes';
+import { isFace } from './faces';
+import { readImages, type WallImage } from './images';
 
-export const exportLayout = (name: string, items: Item[]) => JSON.stringify({ app: 'apartamento-3d', version: 1, name, items }, null, 2);
+export const exportLayout = (name: string, items: Item[], walls: Walls = {}, images: Record<string, WallImage> = {}) =>
+  JSON.stringify({ app: 'apartamento-3d', version: 1, name, items, ...(Object.keys(walls).length ? { walls } : {}), ...(Object.keys(images).length ? { images } : {}) }, null, 2);
 
 const num = (v: unknown, min: number, max: number) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
 
 /** Lê um arquivo de layout, recusando dados inválidos. */
-export function importLayout(text: string): { name: string; items: Item[] } {
+export function importLayout(text: string): { name: string; items: Item[]; walls?: Walls; images?: Record<string, WallImage> } {
   let raw: any;
   try { raw = JSON.parse(text); } catch { throw new Error('O arquivo não é um JSON válido.'); }
   if (raw?.app !== 'apartamento-3d' || !Array.isArray(raw.items)) throw new Error('O arquivo não é um layout deste apartamento.');
@@ -26,5 +30,6 @@ export function importLayout(text: string): { name: string; items: Item[] } {
       ...(i.estimated ? { estimated: true } : {}),
     };
   });
-  return { name: typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim().slice(0, 60) : 'Importado', items };
+  const walls = readWalls(raw.walls, isFace), images = readImages(raw.images);
+  return { ...(Object.keys(walls).length ? { walls } : {}), ...(Object.keys(images).length ? { images } : {}), name: typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim().slice(0, 60) : 'Importado', items };
 }
