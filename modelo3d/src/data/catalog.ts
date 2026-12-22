@@ -8,6 +8,8 @@ export interface ItemType {
   w: number; d: number; h: number;
   color: string;
   mount: Mount;
+  /** Cor padrão da almofada; só tipos com este campo deixam trocá-la na tela. */
+  cushion?: string;
   /** Altura da base para itens de parede. */
   y?: number;
   /** Não bloqueia passagem nem conta como sobreposição (tapete, cortina). */
@@ -26,7 +28,7 @@ export const CATALOG = {
   'sofa': t('Sofá', 'Sala', 1.8, 0.9, 0.85, '#b3a48c'),
   'sofa-chaise': t('Sofá com chaise', 'Sala', 2.0, 1.4, 0.85, '#b3a48c'),
   'poltrona': t('Poltrona', 'Sala', 0.8, 0.8, 0.9, '#5d7f78'),
-  'canto-alemao': t('Canto alemão com baú', 'Sala', 1.4, 1.3, 0.85, '#a07c58', 'piso', { tucks: true }),
+  'canto-alemao': t('Canto alemão com baú', 'Sala', 1.4, 1.3, 0.85, '#a07c58', 'piso', { tucks: true, cushion: '#6f8f86' }),
   'rack': t('Rack', 'Sala', 1.4, 0.4, 0.5, '#b9854f', 'piso', { table: true }),
   'tv': t('TV com pé', 'Sala', 1.1, 0.22, 0.68, '#1b1d21', 'apoio'),
   'tv-parede': t('TV de parede', 'Sala', 1.1, 0.07, 0.63, '#1b1d21', 'parede', { y: 1.1 }),

@@ -79,7 +79,7 @@ Na simulação do 21 de dezembro, num dia típico, a média dos cômodos cai de 
 - roupeiro até o teto (96 × 55 × 246 cm) ao lado da cama, com maleiro e nicho lateral na altura do travesseiro;
 - armário aéreo ao lado da janela, sem cobri-la;
 - ventiladores de teto compactos no quarto e na circulação, ventilador de parede e climatizador;
-- canto alemão no lugar da escrivaninha: banco em L com baú (140 × 130 cm), mesa redonda de pé central (90 cm de diâmetro) e uma cadeira, para 4 ou 5 pessoas.
+- canto alemão no lugar da escrivaninha: banco em L com baú (140 × 130 cm) e mesa redonda de pé central (90 cm de diâmetro), para 3 ou 4 pessoas. Clique no banco para trocar a cor da madeira e a da almofada.
 
 Entre a bancada e a cama sobram cerca de 63 cm: a cadeira da direita fica justa.
 

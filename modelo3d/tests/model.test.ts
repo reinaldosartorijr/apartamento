@@ -140,6 +140,7 @@ describe('móveis atuais', () => {
   it('quarto e escritório: sai o que o dono pediu, e há dois postos de trabalho', () => {
     const count = (t: keyof typeof CATALOG) => OFFICE_ITEMS.filter((i) => i.type === t).length;
     for (const t of ['guarda-roupa', 'criado-mudo', 'tv-parede', 'ventilador-coluna', 'escrivaninha', 'monitor'] as const) expect(count(t), t).toBe(0);
+    expect(count('cadeira')).toBe(0);
     for (const t of ['gabinete-gamer', 'monitor-braco', 'notebook', 'cadeira-gamer'] as const) expect(count(t), t).toBe(2);
   });
   it('quarto e escritório: janela livre de armários e ao menos 60 cm entre a bancada e a cama', () => {
@@ -250,6 +251,14 @@ describe('editor', () => {
   });
   it('exportar e importar devolve o mesmo layout', () => {
     expect(importLayout(exportLayout('Atual', CURRENT_ITEMS))).toEqual({ name: 'Atual', items: CURRENT_ITEMS });
+  });
+  it('cor da almofada pinta o canto alemão, volta do arquivo e não vale para outros móveis', () => {
+    const colors = (i: Item) => { const out = new Set<string>(); buildItem(i).traverse((o) => { const m = (o as Mesh).material as { color?: { getHexString(): string } } | undefined; if (m?.color) out.add(`#${m.color.getHexString()}`); }); return out; };
+    const bench = make('canto-alemao'), red = { ...bench, cushion: '#b3282d' };
+    expect(colors(bench)).toContain('#6f8f86'); expect(colors(red)).toContain('#b3282d'); expect(colors(red)).not.toContain('#6f8f86'); expect(colors(red)).toContain(bench.color);
+    expect(importLayout(exportLayout('a', [red])).items).toEqual([red]);
+    expect(importLayout(exportLayout('a', [{ ...red, cushion: 'azul' }])).items).toEqual([bench]);
+    expect(importLayout(exportLayout('a', [{ ...make('rack'), cushion: '#b3282d' }])).items).toEqual([make('rack')]);
   });
   it('recusa arquivo inválido', () => {
     expect(() => importLayout('x')).toThrow(); expect(() => importLayout('{"items":[]}')).toThrow();

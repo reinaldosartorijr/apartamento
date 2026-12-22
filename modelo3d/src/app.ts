@@ -97,7 +97,7 @@ export class App {
     const seen = new Set<string>();
     for (const i of this.store.items) {
       seen.add(i.id); const v = this.views.get(i.id), o = v?.item;
-      if (v && o && o.type === i.type && o.w === i.w && o.d === i.d && o.h === i.h && o.color === i.color) { if (o !== i) this.place(v, i); }
+      if (v && o && o.type === i.type && o.w === i.w && o.d === i.d && o.h === i.h && o.color === i.color && o.cushion === i.cushion) { if (o !== i) this.place(v, i); }
       else { if (v) { this.items.remove(v.group); disposeItem(v.group); } this.views.set(i.id, this.view(i)); }
     }
     for (const [id, v] of this.views) if (!seen.has(id)) { this.items.remove(v.group); disposeItem(v.group); this.views.delete(id); }

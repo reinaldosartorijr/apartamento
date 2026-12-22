@@ -96,12 +96,14 @@ export function mountUI(root: HTMLElement, app: App) {
     const t = typeOf(i.type), w = warnings(i, S.items);
     const name = h('input', { class: 'name', value: labelOf(i), 'aria-label': 'Nome', maxlength: 80, onchange: () => S.patch(i.id, { name: name.value.trim() || undefined }) });
     const color = h('input', { type: 'color', value: i.color, onchange: () => S.patch(i.id, { color: color.value }) });
+    const cushion = t.cushion ? h('input', { type: 'color', value: i.cushion ?? t.cushion, onchange: () => S.patch(i.id, { cushion: cushion!.value }) }) : null;
     insp.replaceChildren(
       h('div', { class: 'title' }, name, btn('×', () => S.select(null), { class: 'x', 'aria-label': 'Fechar' })),
       i.estimated ? h('p', { class: 'est' }, h('span', {}, 'Medida estimada pelo vídeo. Confira com trena.'), btn('Conferi', () => S.patch(i.id, { estimated: undefined }))) : h('span', { class: 'hint' }, t.cat),
       h('div', { class: 'nums' }, field('Largura', i.w, (v) => app.resize3({ w: v })), field('Profund.', i.d, (v) => app.resize3({ d: v })), field('Altura', i.h, (v) => app.resize3({ h: v }), 1, 250),
         t.mount === 'parede' || t.mount === 'apoio' ? field('Do piso', i.y, (v) => app.resize3({ y: v }), 0, 240) : null),
-      h('label', { class: 'color' }, 'Cor', color),
+      h('label', { class: 'color' }, cushion ? 'Cor da madeira' : 'Cor', color),
+      ...(cushion ? [h('label', { class: 'color' }, 'Cor da almofada', cushion)] : []),
       t.mount === 'teto' ? h('p', { class: 'hint' }, 'Preso a um ponto de luz do teto. Arraste para trocar de ponto.')
         : t.mount === 'parede' ? h('p', { class: 'hint' }, 'Arraste: encosta e gira na parede mais próxima.')
         : h('div', { class: 'btns' }, btn('Girar 90°', () => app.rotate(90), { title: 'R' }), btn('Girar 15°', () => app.rotate(15), { title: 'Shift + R' })),

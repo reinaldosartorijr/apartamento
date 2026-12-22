@@ -1,7 +1,7 @@
 /** Geometria paramétrica dos móveis. Origem no centro da base; frente em +z. */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import type { TypeId } from '../data/catalog';
+import { typeOf, type TypeId } from '../data/catalog';
 import type { Item } from '../data/currentLayout';
 import { chaiseParts, cornerBenchParts } from '../editor/rules';
 import { darkGlass, mat, shade, texMat, texPlane, textures } from './materials';
@@ -98,8 +98,8 @@ const B: Record<TypeId, Build> = {
     k.box(w, h, 0.03, mat(c, 0.3), 0, 0, d / 2 - 0.018); k.box(w - 0.03, h - 0.03, 0.004, mat('#20303c', 0.12), 0, 0.015, d / 2 - 0.002);
   },
   // Baú fechado sob assentos que levantam; encosto estofado nas duas paredes. O braço fica no lado -x.
-  'canto-alemao': (k, { w, d, h }, c) => {
-    const { seat, arm } = cornerBenchParts(w, d), wood = mat(c, 0.6), line = mat(shade(c, 0.6)), cloth = mat('#6f8f86', 0.95), kick = mat(DARK, 0.6), B = 0.07, sh = 0.39, up = h - 0.47;
+  'canto-alemao': (k, { w, d, h, cushion }, c) => {
+    const { seat, arm } = cornerBenchParts(w, d), wood = mat(c, 0.6), line = mat(shade(c, 0.6)), cloth = mat(cushion ?? typeOf('canto-alemao').cushion!, 0.95), kick = mat(DARK, 0.6), B = 0.07, sh = 0.39, up = h - 0.47;
     const x = -w / 2 + seat / 2, z = -d / 2 + seat / 2, az = d / 2 - arm / 2;
     k.box(w - 0.02, 0.06, seat - 0.05, kick, 0, 0, z - 0.02); k.box(seat - 0.05, 0.06, arm, kick, x - 0.02, 0, az - 0.02);
     k.box(w, sh - 0.06, seat, wood, 0, 0.06, z); k.box(seat, sh - 0.06, arm, wood, x, 0.06, az);
