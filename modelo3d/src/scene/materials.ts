@@ -24,8 +24,8 @@ export const darkGlass = new THREE.MeshStandardMaterial({ color: '#8f9ea1', tran
 export const ghost = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, shadowSide: THREE.DoubleSide });
 
 let seed = 7;
-const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-function canvas(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void): THREE.CanvasTexture {
+export const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+export function canvas(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void): THREE.CanvasTexture {
   const el = document.createElement('canvas'); el.width = w; el.height = h;
   draw(el.getContext('2d')!);
   const t = new THREE.CanvasTexture(el);

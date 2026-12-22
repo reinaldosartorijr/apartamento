@@ -42,6 +42,7 @@ Data → pure rules → scene. `src/data/` holds every measurement, and geometry
 - `src/scene/house.ts` builds the shell from the data. Each wall has a full and a lowered version.
 
 - `src/comfort/` is the thermal analysis, pure like `rules.ts`: `grid.ts` (10 cm plan grid; obstruction is tested on the *face* between cells so 9 cm walls do not leak), `airflow.ts` (pressure solve for wind, single-sided exchange, fans and the bathroom exhaust, kept separate and summed; `spill` carries ceiling-fan air through open doorways), `heat.ts` (air and mass temperature), `diagnose.ts` (pockets, bottlenecks, advice) and `index.ts` (`analyze`). Inputs such as weather, wattages and fan jets live in `src/data/climate.ts` and are all estimates. `src/modes/comfort.ts` compares the inputs every frame, waits for drags to end and runs `worker.ts` (inlined by Vite, so the single file still works); `src/scene/comfort.ts` draws and `src/ui/comfort.ts` is the panel.
+- **Wall finishes:** `src/data/finishes.ts` (catalogue, types, `readWalls` validation), `src/editor/faces.ts` (pure: indoor wall faces derived from `WALLS` and `ROOMS`, openings removed, click lookup), `src/scene/finishes.ts` (textures, relief, mouldings), `src/ui/walls.ts` (panel). `House.setFinishes` diffs faces and rebuilds only the changed ones, 8 mm in front of the wall: above `CLADDINGS` (4 mm), below door frames (12 mm). They are visual only: no effect on comfort or collisions. The terrace is excluded because it is façade.
 
 Behaviour that is easy to break:
 
@@ -49,6 +50,8 @@ Behaviour that is easy to break:
 - **Shadows are not updated automatically** (`shadowMap.autoUpdate = false`). Call `app.dirty()` after moving anything that casts one.
 - **Materials are shared and cached** in `materials.ts`. `disposeItem` frees geometries only; do not mutate or dispose a material obtained from `mat()`.
 - **Saved layouts override the data.** Once anything is saved, "Atual" is loaded from `localStorage` (key `apartamento-3d:layouts`), so edits to `currentLayout.ts` only show after Layout > Restaurar móveis originais. The dev server and the built file have separate storage.
+- **Face ids and finish ids are saved in layouts.** A face id is `wall:side:room`, so renaming a wall or room, or removing a finish, drops the owner's choices. `Store.walls` is immutable like `items`; change it through `setFace`/`setRoom`/`resetWalls`.
+- **Uploaded wallpapers live in IndexedDB** (`src/editor/images.ts`), never in `localStorage`, and load after the first `sync`. Exported files embed the ones in use. Import accepts only `data:` images, so a layout file cannot trigger a network request.
 - **New `Item` fields are dropped on reload unless listed in `importLayout`.** `Store` passes saved layouts through `importLayout` (`src/editor/layoutFile.ts`), which validates and copies only known fields. Make new fields optional, or layouts saved before the change are rejected.
 
 - **The comfort grid needs its empty border rows** (`Z0`, `NZ`): the solvers read neighbours without bounds checks.

@@ -16,6 +16,7 @@ Modelo do apartamento (Torre 2, final 10) feito a partir da planta em PDF, com a
 | Desfazer / refazer | `Ctrl/Cmd + Z` / `Ctrl/Cmd + Shift + Z` |
 | Abrir ou fechar porta ou janela | clicar nela |
 | Abrir ou fechar armário ou gaveta | clicar no móvel e depois na porta ou gaveta; `E` abre ou fecha todas |
+| Pintar ou revestir parede | aba **Paredes** e clicar na parede; `Esc` sai |
 
 | Caminhar | |
 |---|---|
@@ -27,6 +28,17 @@ Modelo do apartamento (Torre 2, final 10) feito a partir da planta em PDF, com a
 Portas e gavetas de móveis servem para ver o interior e o espaço que ocupam abertas. O modelo não avisa se batem em outro móvel ou na parede, elas não seguram quem caminha e voltam fechadas quando a página é recarregada. Nas portas de correr, abrir uma folha fecha a outra.
 
 As mudanças são gravadas no navegador. Use **Nova ideia** para experimentar sem mexer no layout "Atual" e **Layout > Exportar arquivo** para guardar uma cópia.
+
+## Paredes
+
+Na aba **Paredes**, clique em uma parede ou escolha na lista. Funciona na vista do alto e em **Caminhar**, e cada mudança aparece na hora. Com as paredes em **Automáticas**, a escolhida fica em pé quando a vista está de frente para ela.
+
+- **Acabamentos:** pintura, papel de parede, shiplap (horizontal, vertical e com friso em V), ripado, lambri, ripa e sarrafo, boiserie, tijolo, tijolinho, pedra e cimento queimado. Dá para mudar a cor e, nos painéis, a largura das peças.
+- **Dividir na altura:** um acabamento embaixo e outro em cima, por exemplo lambri até 1,10 m e papel acima.
+- **Papel de parede próprio:** escolha **Papel de parede > Enviar imagem** (JPG, PNG ou WebP). **Repetir** usa a largura da repetição, que vem na etiqueta do rolo; **Mural** estica uma imagem só, sem deformar, e corta o que sobrar.
+- **Original** devolve a pintura, o azulejo ou o papel que existe hoje. **Layout > Voltar paredes ao original** faz isso em todas, e **Layout > Restaurar móveis originais** devolve móveis e paredes juntos.
+
+Cada layout tem as próprias paredes. As imagens ficam gravadas no navegador e vão junto no arquivo exportado. O terraço fica de fora porque é fachada. Os acabamentos são só visuais: não mudam o cálculo de conforto nem as medidas dos cômodos.
 
 ## Conforto térmico
 
@@ -142,6 +154,7 @@ A cidade vista da janela é genérica, e prédios vizinhos não fazem sombra no 
 - `src/data/apartment.ts`: medidas do apartamento (pé-direito em `CEILING`)
 - `src/data/currentLayout.ts`: móveis atuais
 - `src/data/catalog.ts`: catálogo
+- `src/data/finishes.ts`: acabamentos e cores das paredes
 - `src/data/climate.ts`: clima, vento e calor dos aparelhos
 
 ```bash

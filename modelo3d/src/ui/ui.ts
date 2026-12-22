@@ -12,6 +12,7 @@ import { fmtHour, sunDay } from '../sun/sun';
 import type { App, WallMode } from '../app';
 import { comfortLegend, comfortPanel } from './comfort';
 import { btn, h } from './dom';
+import { wallsPanel } from './walls';
 
 const cm = (v: number) => Math.round(v * 1000) / 10;
 const labelOf = (i: Item) => i.name ?? typeOf(i.type).label;
@@ -41,7 +42,8 @@ export function mountUI(root: HTMLElement, app: App) {
   };
   const menu = h('details', { class: 'menu' }, h('summary', {}, 'Layout'), h('div', { class: 'pop' },
     btn('Exportar arquivo', save), btn('Importar arquivo', () => file.click()),
-    btn('Restaurar móveis originais', () => { S.restore(); say('Móveis originais de volta. Use Desfazer para voltar atrás.'); }),
+    btn('Restaurar móveis originais', () => { S.restore(); say('Móveis e paredes originais de volta. Use Desfazer para voltar atrás.'); }, { title: 'Também devolve as paredes ao acabamento original' }),
+    btn('Voltar paredes ao original', () => { S.resetWalls(); say('Paredes originais de volta. Use Desfazer para voltar atrás.'); }),
     btn('Ideia pronta: mais fresco', () => useIdea('Mais fresco', COOL_ITEMS, COOL_SCENARIO, 'janelas das 20h às 10h, persianas das 5h às 18h'), { title: 'Ventiladores de teto, climatizadores e blackout, mais o plano de janelas e persianas que deixou a casa mais fresca na simulação' }),
     btn('Ideia pronta: quarto e escritório', () => useIdea('Quarto e escritório', OFFICE_ITEMS, OFFICE_SCENARIO, 'janelas abertas, persianas descidas das 5h às 9h'), { title: 'Dormitório 1 com planejados para o casal dormir e trabalhar, e canto alemão no lugar da escrivaninha' }),
   ));
@@ -61,10 +63,13 @@ export function mountUI(root: HTMLElement, app: App) {
   const modes = h('nav', { class: 'bar modes seg', 'aria-label': 'Modo de visualização' }, mTop, mWalk);
 
   // ---------- Painel esquerdo ----------
-  const cat = h('div', { class: 'scroll' }), list = h('div', { class: 'scroll', hidden: true }), comfort = comfortPanel(app);
-  const tCat = btn('Catálogo', () => tab(0)), tList = btn('No local', () => tab(1), { title: 'Móveis no apartamento' }), tHeat = btn('Conforto', () => { if (!app.comfort.on) { app.comfort.toggle(true); refresh(); } tab(2); });
-  const tab = (n: number) => { cat.hidden = n !== 0; list.hidden = n !== 1; comfort.hidden = n !== 2; tCat.setAttribute('aria-pressed', String(n === 0)); tList.setAttribute('aria-pressed', String(n === 1)); tHeat.setAttribute('aria-pressed', String(n === 2)); };
-  const side = h('aside', { class: 'panel side' }, h('div', { class: 'seg' }, tCat, tList, tHeat), cat, list, comfort); tab(0);
+  const cat = h('div', { class: 'scroll' }), list = h('div', { class: 'scroll', hidden: true }), comfort = comfortPanel(app), walls = wallsPanel(app, say);
+  const tCat = btn('Catálogo', () => { tab(0); refresh(); }), tList = btn('No local', () => { tab(1); refresh(); }, { title: 'Móveis no apartamento' }), tHeat = btn('Conforto', () => { if (!app.comfort.on) app.comfort.toggle(true); tab(2); refresh(); });
+  const tWalls = btn('Paredes', () => { tab(3); refresh(); }, { title: 'Pintura, papel de parede e revestimentos' });
+  const tab = (n: number) => {
+    walls.el.hidden = n !== 3; tWalls.setAttribute('aria-pressed', String(n === 3)); root.dataset.painting = String(n === 3); if (app.painting !== (n === 3)) app.setPainting(n === 3); else walls.draw();
+    cat.hidden = n !== 0; list.hidden = n !== 1; comfort.hidden = n !== 2; tCat.setAttribute('aria-pressed', String(n === 0)); tList.setAttribute('aria-pressed', String(n === 1)); tHeat.setAttribute('aria-pressed', String(n === 2)); };
+  const side = h('aside', { class: 'panel side' }, h('div', { class: 'seg' }, tCat, tList, tWalls, tHeat), cat, list, walls.el, comfort); tab(0);
   const thumbs = new Map<TypeId, HTMLImageElement>();
   for (const c of CATEGORIES) {
     const grid = h('div', { class: 'grid' });
@@ -92,12 +97,18 @@ export function mountUI(root: HTMLElement, app: App) {
     const i = h('input', { type: 'number', value: cm(value), min, max, step: 1, onchange: () => { const v = Number(i.value); if (i.value === '' || !Number.isFinite(v) || v < min || v > max) { say(`${label}: use de ${min} a ${max} cm.`); i.value = String(cm(value)); return; } if (Math.abs(v / 100 - value) > 1e-4) set(v / 100); } });
     return h('label', { class: 'num' }, label, i);
   };
+  /** Campos de cor em uso e o que estava desenhado junto deles. */
+  let drawn: { key: string; color: HTMLInputElement; cushion: HTMLInputElement | null; was: string } | null = null;
   const drawInsp = () => {
-    const i = S.current; insp.hidden = !i || app.mode !== 'topo'; if (!i) return;
+    const i = S.current; insp.hidden = !i || app.mode !== 'topo'; if (!i) { drawn = null; return; }
     const t = typeOf(i.type), w = warnings(i, S.items), parts = app.partsState(i.id);
+    // O Safari avisa a cada cor tocada, com o seletor ainda aberto; recriar o campo o desligaria. Se só a cor mudou, o campo fica.
+    const key = JSON.stringify([{ ...i, color: 0, cushion: 0 }, w, parts]), cushionNow = i.cushion ?? t.cushion ?? '', was = `${i.color} ${cushionNow}`;
+    if (drawn?.key === key && drawn.was !== was) { drawn.was = was; drawn.color.value = i.color; if (drawn.cushion) drawn.cushion.value = cushionNow; return; }
     const name = h('input', { class: 'name', value: labelOf(i), 'aria-label': 'Nome', maxlength: 80, onchange: () => S.patch(i.id, { name: name.value.trim() || undefined }) });
     const color = h('input', { type: 'color', value: i.color, onchange: () => S.patch(i.id, { color: color.value }) });
     const cushion = t.cushion ? h('input', { type: 'color', value: i.cushion ?? t.cushion, onchange: () => S.patch(i.id, { cushion: cushion!.value }) }) : null;
+    drawn = { key, color, cushion, was };
     insp.replaceChildren(
       h('div', { class: 'title' }, name, btn('×', () => S.select(null), { class: 'x', 'aria-label': 'Fechar' })),
       i.estimated ? h('p', { class: 'est' }, h('span', {}, 'Medida estimada pelo vídeo. Confira com trena.'), btn('Conferi', () => S.patch(i.id, { estimated: undefined }))) : h('span', { class: 'hint' }, t.cat),
@@ -136,10 +147,11 @@ export function mountUI(root: HTMLElement, app: App) {
   const view = h('section', { class: 'bar view', 'aria-label': 'Exibição' }, wallSeg,
     toggle('Móveis', () => app.showItems, (v) => { app.showItems = v; app.sync(); }),
     toggle('Medidas', () => L.labels.visible, (v) => { L.labels.visible = v; }, 'Nome e medidas dos cômodos'),
-    toggle('Trena', () => app.measuring, (v) => { app.measuring = v; if (v) { if (app.mode !== 'topo') app.setMode('topo'); app.measuring = true; say('Clique em dois pontos para medir.'); } else L.clearTape(); }),
+    toggle('Trena', () => app.measuring, (v) => { if (v && app.painting) tab(0); app.measuring = v; if (v) { if (app.mode !== 'topo') app.setMode('topo'); app.measuring = true; say('Clique em dois pontos para medir.'); } else L.clearTape(); }),
+    toggle('Paredes', () => app.painting, (v) => tab(v ? 3 : 0), 'Pintar e revestir paredes'),
     toggle('Elétrica', () => L.electric.visible, (v) => { L.electric.visible = v; }),
     toggle('Hidráulica', () => L.hydraulic.visible, (v) => { L.hydraulic.visible = v; }),
-    toggle('Estrutura', () => structure, (v) => { structure = v; app.house.setHighlight(v); }),
+    toggle('Estrutura', () => structure, (v) => { structure = v; if (v && app.painting) tab(0); app.house.setHighlight(v); }),
     toggle('Persianas', () => app.comfort.scenario.shutters !== 'abertas', (v) => app.comfort.setScenario({ shutters: v ? 'fechadas' : 'abertas' }), 'Persianas de enrolar dos quartos. Mais opções em Conforto > Cenário'),
     toggle('Conforto', () => app.comfort.on, (v) => { app.comfort.toggle(v); tab(v ? 2 : 0); }, 'Calor, vento e gargalos ao longo do dia'),
     btn('De cima', () => { app.topView(); }, { class: 'top-only' }), btn('Centralizar', () => app.homeView(), { class: 'top-only' }));
@@ -182,7 +194,7 @@ export function mountUI(root: HTMLElement, app: App) {
     if (app.mode === 'caminhar') {
       if (performance.now() - aimAt > 120) { aimAt = performance.now(); aimed = app.aim(); }
       const d = aimed ? null : app.doorNear(), door = d ? app.house.doors.get(d)! : null, locked = document.pointerLockElement === app.renderer.domElement;
-      const t = aimed ? `E: ${aimed.part.open ? 'fechar' : 'abrir'} ${partName(aimed.part.kind)} · ${labelOf(aimed.item)}` : door?.slide && !door.plan ? `${door.label}: fechada pelo cenário neste horário` : door ? `E: ${door.open ? 'fechar' : 'abrir'} ${door.label.charAt(0).toLowerCase()}${door.label.slice(1)}` : locked ? '' : 'WASD ou setas andam · arraste para olhar · clique para prender o mouse (Esc solta)';
+      const t = app.painting ? 'WASD ou setas andam · arraste para olhar · clique em uma parede para mudar o acabamento' : aimed ? `E: ${aimed.part.open ? 'fechar' : 'abrir'} ${partName(aimed.part.kind)} · ${labelOf(aimed.item)}` : door?.slide && !door.plan ? `${door.label}: fechada pelo cenário neste horário` : door ? `E: ${door.open ? 'fechar' : 'abrir'} ${door.label.charAt(0).toLowerCase()}${door.label.slice(1)}` : locked ? '' : 'WASD ou setas andam · arraste para olhar · clique para prender o mouse (Esc solta)';
       if (prompt.textContent !== t) prompt.textContent = t;
     }
   };
@@ -195,6 +207,7 @@ export function mountUI(root: HTMLElement, app: App) {
     const mod = e.ctrlKey || e.metaKey;
     if (mod && e.code === 'KeyZ') { e.preventDefault(); e.shiftKey ? S.redo() : S.undo(); return; }
     if (mod && e.code === 'KeyY') { e.preventDefault(); S.redo(); return; }
+    if (e.key === 'Escape' && app.painting) { tab(0); refresh(); return; }
     if (app.mode === 'caminhar') {
       if (mod) return; if (/^(Key[WASD]|Arrow|Shift)/.test(e.code)) { app.walk.keys.add(e.code); if (e.code.startsWith('Arrow')) e.preventDefault(); }
       if (e.code === 'KeyE' && !e.repeat) app.use(); return;
@@ -213,7 +226,7 @@ export function mountUI(root: HTMLElement, app: App) {
   let warned = false;
   const sync = () => {
     select.replaceChildren(...S.names.map((n) => h('option', { value: n, selected: n === S.active }, n))); undo.disabled = !S.canUndo; redo.disabled = !S.canRedo; del.hidden = S.active === BASE;
-    drawList(); drawInsp(); if (!S.persistent && !warned) { warned = true; say('O navegador bloqueou a gravação. Use Exportar para guardar o layout.'); }
+    drawList(); drawInsp(); walls.draw(); if (!S.persistent && !warned) { warned = true; say('O navegador bloqueou a gravação. Use Exportar para guardar o layout.'); }
   };
   S.on(sync);
   // As persianas também mudam pelo cenário: o botão da barra acompanha.
