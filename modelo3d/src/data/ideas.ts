@@ -70,7 +70,7 @@ export const OFFICE_ITEMS: Item[] = [
   plan('ventilador-plafon', 7.75, 1.27, 0, { y: 2.3, name: 'Ventilador do dormitório 1' }), plan('ventilador-plafon', 4.84, 2.25, 0, { y: 2.3, name: 'Ventilador da circulação' }),
   plan('ventilador-parede', 6.752, 1.42, 90), plan('climatizador', 6.81, 1.55, 165),
   // Canto alemão entre as paredes do banho e da entrada, no lugar da escrivaninha; a mesa avança um pouco sobre os assentos.
-  plan('canto-alemao', 3.343, 3.398, 180), plan('mesa-pe-central', 3.13, 3.28, 0, { name: 'Mesa do canto alemão' }), plan('cadeira', 3.13, 2.83, 0),
+  plan('canto-alemao', 3.343, 3.398, 180), plan('mesa-redonda', 3.205, 3.21, 0, { color: '#b9854f', name: 'Mesa do canto alemão' }), plan('cadeira', 3.205, 2.78, 0),
 ];
 
 /** Tudo aberto, com as persianas dos quartos descidas só das 5h às 9h: barra o sol mais forte e deixa luz natural no expediente. */

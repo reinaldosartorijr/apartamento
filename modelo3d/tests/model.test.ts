@@ -150,7 +150,7 @@ describe('móveis atuais', () => {
     expect(bed.z - bed.d / 2 - (desk.z + desk.d / 2)).toBeGreaterThanOrEqual(0.6);
   });
   it('quarto e escritório: canto alemão encosta nas duas paredes e a mesa alcança os dois assentos', () => {
-    const room = ROOMS.find((r) => r.id === 'estar')!.rect, by = (t: string) => OFFICE_ITEMS.find((i) => i.type === t)!, bench = by('canto-alemao'), table = by('mesa-pe-central'), { seat } = cornerBenchParts(bench.w, bench.d);
+    const room = ROOMS.find((r) => r.id === 'estar')!.rect, by = (t: string) => OFFICE_ITEMS.find((i) => i.type === t)!, bench = by('canto-alemao'), table = by('mesa-redonda'), { seat } = cornerBenchParts(bench.w, bench.d);
     const right = bench.x + bench.w / 2, back = bench.z + bench.d / 2;
     for (const gap of [room.x1 - right, room.z1 - back]) { expect(gap).toBeGreaterThanOrEqual(0); expect(gap).toBeLessThan(0.02); }
     for (const over of [table.x + table.w / 2 - (right - seat), table.z + table.d / 2 - (back - seat)]) { expect(over).toBeGreaterThan(0); expect(over).toBeLessThan(0.1); }
