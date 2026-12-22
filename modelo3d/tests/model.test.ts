@@ -3,10 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { CEILING, CLADDINGS, ROOMS, SLABS, WALLS, roomAt } from '../src/data/apartment';
 import { CURRENT_ITEMS, type Item } from '../src/data/currentLayout';
 import { CATALOG, typeOf } from '../src/data/catalog';
-import { COOL_ITEMS } from '../src/data/ideas';
+import { COOL_ITEMS, OFFICE_ITEMS } from '../src/data/ideas';
 import { CEILING_LIGHTS, POINTS } from '../src/data/utilities';
 import { SITE } from '../src/data/site';
-import { DOORS, SOLIDS, WALKER_RADIUS, blocksDoor, doorGeometry, freeSpot, hitsWall, isFree, itemsOverlap, resolve, snap, walkSolids, warnings } from '../src/editor/rules';
+import { DOORS, SOLIDS, WALKER_RADIUS, blocksDoor, cornerBenchParts, doorGeometry, freeSpot, hitsWall, isFree, itemsOverlap, resolve, snap, walkSolids, warnings } from '../src/editor/rules';
 import { exportLayout, importLayout } from '../src/editor/layoutFile';
 import { buildItem } from '../src/scene/furniture';
 import { sunDay, sunPosition, sunVector } from '../src/sun/sun';
@@ -128,6 +128,33 @@ describe('móveis atuais', () => {
     expect([...reached].sort()).toEqual(ROOMS.map((r) => r.id).sort());
     expect(importLayout(exportLayout('Mais fresco', COOL_ITEMS))).toEqual({ name: 'Mais fresco', items: COOL_ITEMS });
   });
+  it.each(OFFICE_ITEMS.map((i) => [i.name ?? typeOf(i.type).label, i] as const))('quarto e escritório: %s sem conflito', (_, i) => {
+    expect(warnings(i, OFFICE_ITEMS)).toEqual([]);
+  });
+  it('quarto e escritório: ids únicos, todos os cômodos a pé e arquivo que volta igual', () => {
+    expect(new Set(OFFICE_ITEMS.map((i) => i.id)).size).toBe(OFFICE_ITEMS.length);
+    const reached = new Set(walkable(OFFICE_ITEMS).map(([x, z]) => roomAt(x, z)?.id).filter(Boolean));
+    expect([...reached].sort()).toEqual(ROOMS.map((r) => r.id).sort());
+    expect(importLayout(exportLayout('Quarto e escritório', OFFICE_ITEMS))).toEqual({ name: 'Quarto e escritório', items: OFFICE_ITEMS });
+  });
+  it('quarto e escritório: sai o que o dono pediu, e há dois postos de trabalho', () => {
+    const count = (t: keyof typeof CATALOG) => OFFICE_ITEMS.filter((i) => i.type === t).length;
+    for (const t of ['guarda-roupa', 'criado-mudo', 'tv-parede', 'ventilador-coluna', 'escrivaninha', 'monitor'] as const) expect(count(t), t).toBe(0);
+    for (const t of ['gabinete-gamer', 'monitor-braco', 'notebook', 'cadeira-gamer'] as const) expect(count(t), t).toBe(2);
+  });
+  it('quarto e escritório: janela livre de armários e ao menos 60 cm entre a bancada e a cama', () => {
+    const { o } = DOORS.find((d) => d.o.id === 'janela-dorm1')!, by = (t: string) => OFFICE_ITEMS.find((i) => i.type === t)!, desk = by('bancada-dupla'), bed = by('cama-bau');
+    expect(desk.y + desk.h).toBeLessThan(o.y0);
+    const high = OFFICE_ITEMS.filter((i) => roomAt(i.x, i.z)?.id === 'dorm1' && i.h > 0.5 && i.y + i.h > o.y0 && i.z < 0.6 && typeOf(i.type).mount === 'parede');
+    for (const i of high) expect(i.x + i.d / 2).toBeLessThan(o.a);
+    expect(bed.z - bed.d / 2 - (desk.z + desk.d / 2)).toBeGreaterThanOrEqual(0.6);
+  });
+  it('quarto e escritório: canto alemão encosta nas duas paredes e a mesa alcança os dois assentos', () => {
+    const room = ROOMS.find((r) => r.id === 'estar')!.rect, by = (t: string) => OFFICE_ITEMS.find((i) => i.type === t)!, bench = by('canto-alemao'), table = by('mesa-pe-central'), { seat } = cornerBenchParts(bench.w, bench.d);
+    const right = bench.x + bench.w / 2, back = bench.z + bench.d / 2;
+    for (const gap of [room.x1 - right, room.z1 - back]) { expect(gap).toBeGreaterThanOrEqual(0); expect(gap).toBeLessThan(0.02); }
+    for (const over of [table.x + table.w / 2 - (right - seat), table.z + table.d / 2 - (back - seat)]) { expect(over).toBeGreaterThan(0); expect(over).toBeLessThan(0.1); }
+  });
   it('dormitório 2: guarda-roupa no canto da janela, seguido do armário e da estante sobre o berço', () => {
     const room = ROOMS.find((r) => r.id === 'dorm2')!.rect, by = (n: string) => CURRENT_ITEMS.find((i) => i.name === n)!;
     const tall = by('Guarda-roupa do canto'), over = by('Armário sobre o berço'), shelf = by('Estante sobre o berço'), crib = CURRENT_ITEMS.find((i) => i.type === 'berco')!;
@@ -189,6 +216,11 @@ describe('editor', () => {
     expect(itemsOverlap(sofa, make('criado-mudo', 0.75, 0.5))).toBe(true);
     expect(itemsOverlap({ ...sofa, rot: 90 }, make('criado-mudo', 0.5, 0.75))).toBe(false);
     expect(itemsOverlap({ ...sofa, rot: 90 }, make('criado-mudo', 0.5, -0.75))).toBe(true);
+  });
+  it('vão interno do canto alemão não conta como ocupado', () => {
+    const bench = { ...make('canto-alemao', 0, 0), id: 'c' };
+    expect(itemsOverlap(bench, make('cesto', 0.35, 0.35))).toBe(false); expect(itemsOverlap(bench, make('cesto', -0.45, 0.35))).toBe(true);
+    expect(itemsOverlap({ ...bench, rot: 180 }, make('cesto', -0.35, -0.35))).toBe(false); expect(itemsOverlap({ ...bench, rot: 180 }, make('cesto', 0.45, -0.35))).toBe(true);
   });
   it('item de parede gira e encosta na parede mais próxima', () => {
     const tv = snap(make('tv-parede'), 4.0, 1.0, []);

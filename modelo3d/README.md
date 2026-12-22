@@ -69,6 +69,42 @@ Os móveis são os de hoje, mais:
 
 Na simulação do 21 de dezembro, num dia típico, a média dos cômodos cai de 27,7 °C para 23,6 °C e o pico cai de 31,1 °C para 25,3 °C. Num dia muito quente, a média cai de 32,4 °C para 27,7 °C. Os climatizadores são o que mais esfria, seguidos dos ventiladores de teto. Os dois valores são estimados, e o climatizador também deixa o ar mais úmido. Fechar as janelas de dia só ajuda com tudo isso instalado: sem os aparelhos, é melhor deixar tudo aberto e só descer as persianas de manhã. Testei e descartei rolô na janela da área de serviço e blackout nos quartos, porque seguram o ar. A cortina do terraço o modelo trata como sempre fechada: na prática, feche-a nas horas de sol.
 
+### Ideia pronta: quarto e escritório
+
+**Layout > Ideia pronta: quarto e escritório** cria o layout "Quarto e escritório" (o "Atual" não muda), liga o Conforto e deixa as persianas dos quartos descidas das 5h às 9h. O dormitório 1 vira quarto de casal e escritório para dois:
+
+- saem o guarda-roupa, os criados-mudos, a TV e o ventilador de coluna;
+- bancada de parede a parede sob a janela (234 × 55 cm), com vão para cabos atrás e nicho central aberto para os dois gabinetes;
+- cama com baú encostada à direita, com prateleira na cabeceira e armários em ponte por cima;
+- roupeiro até o teto (96 × 55 × 246 cm) ao lado da cama, com maleiro e nicho lateral na altura do travesseiro;
+- armário aéreo ao lado da janela, sem cobri-la;
+- ventiladores de teto compactos no quarto e na circulação, ventilador de parede e climatizador;
+- canto alemão no lugar da escrivaninha: banco em L com baú (140 × 130 cm), mesa de pé central (100 × 70 cm) e uma cadeira, para 4 ou 5 pessoas.
+
+Entre a bancada e a cama sobram cerca de 63 cm: a cadeira da direita fica justa.
+
+O calor vem quase todo dos dois computadores gamer. Simulação do dormitório 1 em 21 de dezembro, dia típico, com 400 W por gabinete das 9h às 18h e 100 W no resto do tempo, como servidor:
+
+| Situação | Média 9h às 18h | Pico | Acima do limite |
+|---|---|---|---|
+| Como está hoje | 27,9 °C | 28,3 °C | 0 h |
+| Ideia sem ventilação nem persiana | 34,8 °C | 36,3 °C | 24 h |
+| **Ideia completa** | 30,6 °C | 31,6 °C | 12 h |
+| Completa, gabinetes limitados a 250 W | 29,6 °C | 30,2 °C | 4,5 h |
+| Completa, gabinetes limitados a 200 W | 29,2 °C | 29,8 °C | 0 h |
+| Completa, um gabinete na lavanderia | 29,2 °C | 29,9 °C | 0 h |
+| Completa, os dois na lavanderia | 27,8 °C | 28,2 °C | 0 h |
+
+Com os dois a 400 W no quarto, a ventilação não basta. Limite a potência ou tire um deles do quarto. Os dois na lavanderia deixam a cozinha acima do limite o dia todo. Para testar outra potência, mude `gabinete-gamer` em `src/data/climate.ts`.
+
+Antes de encomendar os móveis:
+
+- [ ] Medir o quarto, o peitoril da janela e o colchão
+- [ ] Medir na tomada o consumo dos dois computadores
+- [ ] Pedir a um eletricista que avalie o circuito: as tomadas do quarto na planta são de 10 A
+- [ ] Combinar com o marceneiro as duas tomadas baixas que ficam atrás do canto alemão: recorte no banco ou tomada nova acima do encosto
+- [ ] Pensar no ruído e na luz dos servidores à noite, a menos de 2 m da cama
+
 ## Móveis do quarto infantil
 
 No catálogo, em **Quarto**, com as medidas que você informou:

@@ -106,7 +106,7 @@ function* bottleneckFindings(a: Base): Generator<number, Finding[]> {
   return out;
 }
 
-const PLACES = new Set(['cama-casal', 'cama-solteiro', 'cama-box', 'mini-cama', 'berco', 'sofa', 'sofa-chaise', 'poltrona', 'cadeira-gamer']);
+const PLACES = new Set(['cama-casal', 'cama-bau', 'cama-solteiro', 'cama-box', 'mini-cama', 'berco', 'sofa', 'sofa-chaise', 'poltrona', 'cadeira-gamer']);
 function fanFindings(a: Base): Finding[] {
   const out: Finding[] = [], g = a.air.grid;
   if (!a.input.scenario.fans) return out;

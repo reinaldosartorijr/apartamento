@@ -18,11 +18,21 @@ export function chaiseParts(w: number, d: number) {
   const arm = Math.min(0.18, w * 0.16), seat = Math.min(0.95, d), inner = w - 2 * arm, n = Math.max(1, Math.round(inner / 0.62));
   return { arm, seat, inner, n, chaise: inner / n + arm };
 }
-/** Contornos ocupados no piso; o sofá em L tem dois. */
+/** Medidas do canto alemão: banco principal ao longo de `w`, no fundo, e braço no lado -x até a frente. */
+export function cornerBenchParts(w: number, d: number) {
+  const seat = Math.min(0.45, w * 0.45, d * 0.45);
+  return { seat, arm: d - seat };
+}
+/** Contornos ocupados no piso; o sofá em L e o canto alemão têm dois. */
 export function footprint(i: Item, shrink = 0): Pt[][] {
-  if (i.type !== 'sofa-chaise') return [corners(i, shrink)];
-  const { seat, chaise } = chaiseParts(i.w, i.d), c = Math.cos(i.rot * R), s = Math.sin(i.rot * R);
+  if (i.type !== 'sofa-chaise' && i.type !== 'canto-alemao') return [corners(i, shrink)];
+  const c = Math.cos(i.rot * R), s = Math.sin(i.rot * R);
   const part = (lx: number, lz: number, w: number, d: number) => corners({ x: i.x + lx * c + lz * s, z: i.z - lx * s + lz * c, w, d, rot: i.rot }, shrink);
+  if (i.type === 'canto-alemao') {
+    const { seat } = cornerBenchParts(i.w, i.d);
+    return [part(0, -(i.d - seat) / 2, i.w, seat), part(-(i.w - seat) / 2, 0, seat, i.d)];
+  }
+  const { seat, chaise } = chaiseParts(i.w, i.d);
   return [part(0, -(i.d - seat) / 2, i.w, seat), part((i.w - chaise) / 2, 0, chaise, i.d)];
 }
 const touches = (a: Pt[][], b: Pt[][]) => a.some((p) => b.some((q) => polysOverlap(p, q)));

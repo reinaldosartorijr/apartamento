@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { TypeId } from '../data/catalog';
 import type { Item } from '../data/currentLayout';
-import { chaiseParts } from '../editor/rules';
+import { chaiseParts, cornerBenchParts } from '../editor/rules';
 import { darkGlass, mat, shade, texMat, texPlane, textures } from './materials';
 
 type M = THREE.Material;
@@ -97,6 +97,22 @@ const B: Record<TypeId, Build> = {
     k.box(w * 0.4, h * 0.4, d - 0.03, mat(DARK), 0, h * 0.3, -0.015);
     k.box(w, h, 0.03, mat(c, 0.3), 0, 0, d / 2 - 0.018); k.box(w - 0.03, h - 0.03, 0.004, mat('#20303c', 0.12), 0, 0.015, d / 2 - 0.002);
   },
+  // Baú fechado sob assentos que levantam; encosto estofado nas duas paredes. O braço fica no lado -x.
+  'canto-alemao': (k, { w, d, h }, c) => {
+    const { seat, arm } = cornerBenchParts(w, d), wood = mat(c, 0.6), line = mat(shade(c, 0.6)), cloth = mat('#6f8f86', 0.95), kick = mat(DARK, 0.6), B = 0.07, sh = 0.39, up = h - 0.47;
+    const x = -w / 2 + seat / 2, z = -d / 2 + seat / 2, az = d / 2 - arm / 2;
+    k.box(w - 0.02, 0.06, seat - 0.05, kick, 0, 0, z - 0.02); k.box(seat - 0.05, 0.06, arm, kick, x - 0.02, 0, az - 0.02);
+    k.box(w, sh - 0.06, seat, wood, 0, 0.06, z); k.box(seat, sh - 0.06, arm, wood, x, 0.06, az);
+    // Emendas das tampas do baú.
+    k.box(0.004, sh - 0.08, 0.004, line, seat / 2, 0.07, -d / 2 + seat); k.box(0.004, sh - 0.08, 0.004, line, -w / 2 + seat, 0.07, az);
+    const n = Math.max(1, Math.round((w - seat) / 0.5)), m = Math.max(1, Math.round(arm / 0.5)), cw = (w - seat) / n, cd = arm / m, bw = (w - B) / (n + 1);
+    k.soft(seat - B, 0.06, seat - B, cloth, x + B / 2, sh, z + B / 2, 0.025);
+    for (let i = 0; i < n; i++) k.soft(cw - 0.006, 0.06, seat - B, cloth, -w / 2 + seat + cw * (i + 0.5), sh, z + B / 2, 0.025);
+    for (let i = 0; i < m; i++) k.soft(seat - B, 0.06, cd - 0.006, cloth, x + B / 2, sh, -d / 2 + seat + cd * (i + 0.5), 0.025);
+    k.box(w, h - sh, 0.02, wood, 0, sh, -d / 2 + 0.01); k.box(0.02, h - sh, d - 0.02, wood, -w / 2 + 0.01, sh, 0.01);
+    for (let i = 0; i <= n; i++) k.soft(bw - 0.006, up, B - 0.02, cloth, -w / 2 + B + bw * (i + 0.5), 0.46, -d / 2 + 0.02 + (B - 0.02) / 2, 0.02);
+    const bd = (d - B) / (m + 1); for (let i = 0; i <= m; i++) k.soft(B - 0.02, up, bd - 0.006, cloth, -w / 2 + 0.02 + (B - 0.02) / 2, 0.46, -d / 2 + B + bd * (i + 0.5), 0.02);
+  },
   'mesa-centro': (k, { w, d, h }, c) => { k.soft(w, 0.04, d, mat(c, 0.55), 0, h - 0.04, 0, 0.015); k.legs(w - 0.06, d - 0.06, h - 0.04, mat(DARK)); },
   aparador: (k, { w, d, h }, c) => {
     k.box(w, 0.03, d, mat(c, 0.55), 0, h - 0.03); k.box(w - 0.04, h - 0.13, d - 0.03, mat(WHITE), 0, 0.1, -0.01);
@@ -122,6 +138,10 @@ const B: Record<TypeId, Build> = {
 
   'mesa-jantar': (k, { w, d, h }, c) => { k.soft(w, 0.035, d, mat(c, 0.55), 0, h - 0.035, 0, 0.012); k.legs(w - 0.08, d - 0.08, h - 0.035, mat(shade(c, 0.75)), 0.055); },
   'mesa-redonda': (k, { w, d, h }, c) => { const t = k.cyl(0.5, 0.03, mat(c, 0.5), 0, h - 0.03); t.scale.set(w, 1, d); k.cyl(0.035, h - 0.04, mat(DARK), 0, 0.02); const f = k.cyl(0.5, 0.02, mat(DARK)); f.scale.set(w * 0.55, 1, d * 0.55); },
+  'mesa-pe-central': (k, { w, d, h }, c) => {
+    k.soft(w, 0.035, d, mat(c, 0.55), 0, h - 0.035, 0, 0.015); const m = mat(DARK, 0.5, 0.3);
+    k.cyl(0.04, h - 0.055, m, 0, 0.02); k.box(w * 0.5, 0.02, 0.07, m); k.box(0.07, 0.02, d * 0.6, m); k.box(w * 0.5, 0.02, 0.05, m, 0, h - 0.055);
+  },
   'mesa-dobravel': (k, { w, d, h }, c) => {
     k.box(w, 0.02, d, mat(c), 0, h - 0.02);
     for (const s of [-1, 1]) for (const e of [-1, 1]) { const l = k.add(new THREE.CylinderGeometry(0.01, 0.01, Math.hypot(h, d * 0.8), 8), mat(DARK), s * (w / 2 - 0.04), h / 2 - 0.01, 0); l.rotation.x = e * Math.atan2(d * 0.8, h); }
@@ -138,6 +158,30 @@ const B: Record<TypeId, Build> = {
     for (const s of [-1, 1]) { k.box(0.06, 0.03, 0.26, a, s * w * 0.43, 0.68, 0.01); k.box(0.03, 0.2, 0.04, a, s * w * 0.41, 0.48, 0); }
   },
   monitor: (k, { w, d, h }, c) => { k.box(w * 0.4, 0.012, d, mat(c)); k.box(0.04, 0.12, 0.03, mat(c), 0, 0.01, -0.03); k.box(w, h - 0.11, 0.03, mat(c, 0.35), 0, 0.11); k.box(w - 0.02, h - 0.13, 0.003, mat('#24384a', 0.12), 0, 0.12, 0.0165); },
+
+  // Tampo solto da parede atrás: o vão recebe os cabos. Nicho central aberto e elevado para os gabinetes.
+  'bancada-dupla': (k, { w, d, h }, c) => {
+    const top = mat(c, 0.55), side = mat(WHITE, 0.5), T = 0.02, gap = 0.04, nw = Math.min(0.58, w * 0.3), nd = d - 0.06, y = h - 0.035;
+    k.box(w, 0.035, d - gap, top, 0, y, gap / 2); k.box(w, 0.05, T, top, 0, y - 0.05, d / 2 - 0.03);
+    k.box(w, 0.1, T, mat(DARK, 0.6), 0, y - 0.14, -d / 2 + 0.05);
+    for (const s of [-1, 1]) { k.box(T, y, nd, side, s * (w / 2 - T / 2)); k.box(T, y, nd, side, s * (nw / 2 - T / 2)); }
+    k.box(nw - 2 * T, T, nd, side, 0, 0.058);
+  },
+  'gabinete-gamer': (k, { w, d, h }, c) => {
+    k.soft(w, h, d - 0.01, mat(c, 0.5, 0.2), 0, 0, -0.005, 0.012); k.box(w * 0.86, h * 0.9, 0.006, mat('#0d0e11', 0.3), 0, h * 0.05, d / 2 - 0.004);
+    for (const f of [0.25, 0.52, 0.79]) k.add(new THREE.TorusGeometry(Math.min(w * 0.33, h * 0.12), 0.005, 8, 28), mat('#4fb3c8', 0.5, 0, '#2f8fa6'), 0, h * f, d / 2 - 0.001);
+  },
+  'monitor-braco': (k, { w, d, h }, c) => {
+    const a = mat(DARK, 0.4, 0.4), z = d / 2 - 0.02;
+    k.box(0.09, 0.02, 0.07, a, 0, 0, -d / 2 + 0.035); k.cyl(0.014, h * 0.6, a, 0, 0.02, -d / 2 + 0.035); k.box(0.03, 0.03, d - 0.07, a, 0, h * 0.58, -0.005);
+    k.box(w, h - 0.11, 0.03, mat(c, 0.35), 0, 0.11, z); k.box(w - 0.02, h - 0.13, 0.003, mat('#24384a', 0.12), 0, 0.12, z + 0.0165);
+  },
+  notebook: (k, { w, d, h }, c) => {
+    const m = mat(c, 0.35, 0.4), t = 0.25, L = h / Math.cos(t);
+    k.box(w, 0.016, d * 0.86, m, 0, 0, d * 0.07); k.box(w * 0.86, 0.002, d * 0.4, mat(DARK), 0, 0.016, 0);
+    const g = new THREE.Group(); g.position.set(0, 0.012, -d * 0.26); g.rotation.x = -t; k.g.add(g);
+    for (const [q, dw, z] of [[m, 0, 0], [mat('#24384a', 0.12), 0.02, 0.005]] as const) { const o = new THREE.Mesh(new THREE.BoxGeometry(w - dw, L - 0.012 - dw, 0.006), q); o.position.set(0, (L - 0.012) / 2, z); o.castShadow = true; g.add(o); }
+  },
 
   geladeira: (k, { w, d, h }, c) => {
     const m = mat(c, 0.32, 0.55), s = h * 0.68;
@@ -225,6 +269,29 @@ const B: Record<TypeId, Build> = {
 
   'cama-casal': (k, i, c) => bed(k, i, c, 2),
   'cama-solteiro': (k, i, c) => bed(k, i, c, 1),
+  // Base fechada até o piso, com o colchão sobre tampa que levanta; a cabeceira é só um painel fino.
+  'cama-bau': (k, { w, d, h }, c) => {
+    const P = 0.03, L = d - P, z = P / 2, wood = mat(c, 0.6), linen = mat('#e6e0d4', 0.95);
+    k.box(w, h, P, wood, 0, 0, -d / 2 + P / 2); for (let i = 1; i < 6; i++) k.box(0.006, h - 0.5, 0.004, mat(shade(c, 0.6)), -w / 2 + (i / 6) * w, 0.5, -d / 2 + P + 0.001);
+    k.box(w - 0.06, 0.05, L - 0.04, mat(DARK), 0, 0, z - 0.01); k.box(w, 0.27, L, wood, 0, 0.05, z); k.box(w + 0.002, 0.006, L + 0.002, mat(shade(c, 0.6)), 0, 0.29, z);
+    k.soft(w - 0.02, 0.22, L - 0.02, mat('#f4f1ea', 0.95), 0, 0.32, z, 0.07);
+    k.soft(w - 0.004, 0.1, L * 0.62, linen, 0, 0.47, d / 2 - L * 0.31 - 0.005, 0.045); k.soft(w, 0.06, L * 0.2, mat('#6f8f86', 0.95), 0, 0.54, d / 2 - L * 0.2, 0.028);
+    for (const s of [-1, 1]) { const p = k.soft(w / 2 - 0.1, 0.13, 0.38, mat('#fbfaf6', 0.95), s * w / 4, 0.54, -d / 2 + 0.28, 0.06); p.rotation.x = 0.22; }
+  },
+  // Maleiro em cima, portas embaixo e nicho na lateral -x, na altura do travesseiro, no lugar do criado-mudo.
+  'roupeiro-planejado': (k, { w, d, h }, c) => {
+    const body = mat(shade(c, 0.95)), m = mat(c, 0.45), base = 0.08, y0 = 0.6, y1 = 0.95, deep = Math.min(0.2, w * 0.3), bd = d - 0.02, split = h - 0.5, z = d / 2 - 0.02;
+    k.box(w, base, bd - 0.05, mat(shade(c, 0.7)), 0, 0, -0.035); k.box(w, y0 - base, bd, body, 0, base, -0.01); k.box(w, h - y1, bd, body, 0, y1, -0.01);
+    k.box(w - deep, y1 - y0, bd, body, deep / 2, y0, -0.01); k.box(deep, y1 - y0, 0.02, body, -w / 2 + deep / 2, y0, z - 0.01); k.box(deep, y1 - y0, 0.02, body, -w / 2 + deep / 2, y0, -d / 2 + 0.01);
+    k.box(deep, 0.01, bd, mat('#c8975f', 0.55), -w / 2 + deep / 2, y0, -0.01);
+    k.fronts(w, split - base, z, Math.max(1, Math.round(w / 0.48)), 1, m, base, 0, 'barra'); k.fronts(w, h - split, z, Math.max(1, Math.round(w / 0.48)), 1, m, split, 0, 'barra');
+  },
+  // Portas sem puxador e fita de luz embaixo.
+  'armario-ponte': (k, { w, d, h }, c) => {
+    const n = Math.max(1, Math.round(w / 0.46)), cw = w / n;
+    k.box(w, h, d - 0.02, mat(shade(c, 0.95)), 0, 0, -0.01); for (let i = 0; i < n; i++) k.box(cw - 0.006, h - 0.02, 0.018, mat(c, 0.45), -w / 2 + cw * (i + 0.5), 0.016, d / 2 - 0.011);
+    k.box(w - 0.06, 0.006, 0.02, mat('#fff6df', 0.6, 0, '#ffe6b0'), 0, -0.004, -d / 2 + 0.06);
+  },
   berco: (k, { w, d, h }, c) => {
     const m = mat(c, 0.6); for (const s of [-1, 1]) k.soft(0.04, h, d, m, s * (w / 2 - 0.02), 0, 0, 0.018);
     const sh = h * 0.85;

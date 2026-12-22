@@ -89,11 +89,16 @@ export const HEAT: Partial<Record<TypeId, Heat[]>> = {
   'tv-parede': [{ watts: 80, from: 21, to: 23, what: 'TV' }],
   monitor: [{ watts: 150, from: 9, to: 18, what: 'computador' }],
   'cadeira-gamer': [{ watts: 90, from: 9, to: 18, what: 'pessoa na escrivaninha' }],
+  // Gamer: uso pesado de dia e servidor no resto do tempo, como o dono informou; as potências são ESTIMADAS.
+  'gabinete-gamer': [{ watts: 400, from: 9, to: 18, what: 'computador gamer' }, { watts: 100, from: 18, to: 9, what: 'computador como servidor' }],
+  'monitor-braco': [{ watts: 35, from: 9, to: 18, what: 'monitor' }],
+  notebook: [{ watts: 45, from: 9, to: 18, what: 'notebook' }],
   luminaria: [{ watts: 12, from: 18, to: 23, what: 'luminária' }],
   chuveiro: [{ watts: 400, from: 7, to: 7.5, what: 'banho quente' }, { watts: 400, from: 20, to: 21, what: 'banho quente' }],
   sofa: [{ watts: 130, from: 19, to: 22, what: 'pessoas no sofá' }],
   'sofa-chaise': [{ watts: 130, from: 19, to: 22, what: 'pessoas no sofá' }],
   'cama-casal': [{ watts: 140, from: 22, to: 7, what: 'duas pessoas dormindo' }],
+  'cama-bau': [{ watts: 140, from: 22, to: 7, what: 'duas pessoas dormindo' }],
   'cama-solteiro': [{ watts: 70, from: 22, to: 7, what: 'pessoa dormindo' }],
   'cama-box': [{ watts: 50, from: 20, to: 7, what: 'criança dormindo' }],
   'mini-cama': [{ watts: 50, from: 20, to: 7, what: 'criança dormindo' }],
@@ -123,10 +128,10 @@ export const SPILL = { share: 0.6, reach: 1 };
 
 /** Parte da altura do móvel que de fato barra o ar. Sem entrada aqui, conta a altura toda. */
 export const AIR_BLOCK: Partial<Record<TypeId, number>> = {
-  'cama-casal': 0.5, 'cama-solteiro': 0.6, 'cama-box': 0.8, 'mini-cama': 0.6, berco: 0.5, sofa: 0.65, 'sofa-chaise': 0.65, poltrona: 0.6,
-  'mesa-jantar': 0.1, 'mesa-redonda': 0.1, 'mesa-dobravel': 0.1, 'mesa-centro': 0.2, 'mesa-infantil': 0.1, escrivaninha: 0.15,
+  'cama-casal': 0.5, 'cama-bau': 0.5, 'cama-solteiro': 0.6, 'cama-box': 0.8, 'mini-cama': 0.6, berco: 0.5, sofa: 0.65, 'sofa-chaise': 0.65, poltrona: 0.6, 'canto-alemao': 0.6,
+  'mesa-jantar': 0.1, 'mesa-redonda': 0.1, 'mesa-pe-central': 0.1, 'mesa-dobravel': 0.1, 'mesa-centro': 0.2, 'mesa-infantil': 0.1, escrivaninha: 0.15, 'bancada-dupla': 0.15,
   cadeira: 0.3, banqueta: 0.2, 'cadeira-gamer': 0.4, 'cadeira-infantil': 0.3, planta: 0.6, luminaria: 0.05, fruteira: 0.4, 'bancada-vazada': 0.6,
-  'ventilador-coluna': 0.1, 'ventilador-torre': 0.3, 'ventilador-parede': 0.2, circulador: 0.3, 'ventilador-teto': 0, 'ventilador-plafon': 0, lavatorio: 0.7, monitor: 0.5,
+  'ventilador-coluna': 0.1, 'ventilador-torre': 0.3, 'ventilador-parede': 0.2, circulador: 0.3, 'ventilador-teto': 0, 'ventilador-plafon': 0, lavatorio: 0.7, monitor: 0.5, 'monitor-braco': 0.5, notebook: 0.3,
 };
 
 /** Proteções internas: sol que atravessa, sol que vira calor junto à janela e quanto do ar passa. */

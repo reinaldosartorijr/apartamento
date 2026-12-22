@@ -2,7 +2,7 @@
 import { ROOMS, roomAt } from '../data/apartment';
 import { CATALOG, CATEGORIES, typeOf, type TypeId } from '../data/catalog';
 import type { Item } from '../data/currentLayout';
-import { COOL_ITEMS } from '../data/ideas';
+import { COOL_ITEMS, COOL_SCENARIO, OFFICE_ITEMS, OFFICE_SCENARIO, type ScenarioPlan } from '../data/ideas';
 import { SITE } from '../data/site';
 import { warnings } from '../editor/rules';
 import { BASE } from '../editor/store';
@@ -33,13 +33,16 @@ export function mountUI(root: HTMLElement, app: App) {
     const a = h('a', { href: URL.createObjectURL(new Blob([S.export()], { type: 'application/json' })), download: `${S.active.normalize('NFD').replace(/[^\w-]+/g, '-').toLowerCase()}.json` });
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
+  /** Cria o layout da ideia, aplica o cenário dela e abre o Conforto. */
+  const useIdea = (name: string, items: Item[], plan: ScenarioPlan, what: string) => {
+    const n = S.addIdea(name, items); app.applyScenario(plan); if (!app.comfort.on) app.comfort.toggle(true); tab(2); refresh(); menu.open = false;
+    say(`Layout "${n}" criado e cenário trocado: ${what}. Volte em Conforto > Restaurar cenário padrão.`);
+  };
   const menu = h('details', { class: 'menu' }, h('summary', {}, 'Layout'), h('div', { class: 'pop' },
     btn('Exportar arquivo', save), btn('Importar arquivo', () => file.click()),
     btn('Restaurar móveis originais', () => { S.restore(); say('Móveis originais de volta. Use Desfazer para voltar atrás.'); }),
-    btn('Ideia pronta: mais fresco', () => {
-      const n = S.addIdea('Mais fresco', COOL_ITEMS); app.applyCoolScenario(); if (!app.comfort.on) app.comfort.toggle(true); tab(2); refresh(); menu.open = false;
-      say(`Layout "${n}" criado e cenário trocado: janelas das 20h às 10h, persianas das 5h às 18h. Volte em Conforto > Restaurar cenário padrão.`);
-    }, { title: 'Ventiladores de teto, climatizadores e blackout, mais o plano de janelas e persianas que deixou a casa mais fresca na simulação' }),
+    btn('Ideia pronta: mais fresco', () => useIdea('Mais fresco', COOL_ITEMS, COOL_SCENARIO, 'janelas das 20h às 10h, persianas das 5h às 18h'), { title: 'Ventiladores de teto, climatizadores e blackout, mais o plano de janelas e persianas que deixou a casa mais fresca na simulação' }),
+    btn('Ideia pronta: quarto e escritório', () => useIdea('Quarto e escritório', OFFICE_ITEMS, OFFICE_SCENARIO, 'janelas abertas, persianas descidas das 5h às 9h'), { title: 'Dormitório 1 com planejados para o casal dormir e trabalhar, e canto alemão no lugar da escrivaninha' }),
   ));
   let armed = 0;
   const del = btn('Excluir este layout', () => {

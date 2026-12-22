@@ -7,7 +7,7 @@ import { ROOMS, WALLS, roomAt, type OpeningGroup } from './data/apartment';
 import { CATALOG, typeOf, type TypeId } from './data/catalog';
 import type { Item } from './data/currentLayout';
 import { allOpen, openingsAt, shuttersAt, type WindowPlan } from './data/climate';
-import { COOL_SCENARIO } from './data/ideas';
+import type { ScenarioPlan } from './data/ideas';
 import { SITE } from './data/site';
 import { corners, freeSpot, hitsWall, itemsOverlap, riders, snap, walkSolids, warnings, type Pt } from './editor/rules';
 import { Store, newId } from './editor/store';
@@ -218,8 +218,8 @@ export class App {
   /** Troca o plano de um grupo de aberturas, ou volta o cenário todo ao padrão, e solta as que foram fechadas por clique. */
   setWindowPlan(g: OpeningGroup, plan: WindowPlan) { this.house.releaseWindows(g); this.refreshSolids(); this.comfort.setOpening(g, { plan }); }
   resetScenario() { this.house.releaseWindows(); this.refreshSolids(); this.comfort.resetScenario(); }
-  /** Aplica o plano da ideia "Mais fresco" sem mexer no dia, no vento nem na temperatura informada. */
-  applyCoolScenario() { this.house.releaseWindows(); this.refreshSolids(); this.comfort.setScenario(COOL_SCENARIO); }
+  /** Aplica o plano de uma ideia pronta sem mexer no dia, no vento nem na temperatura informada. */
+  applyScenario(plan: ScenarioPlan) { this.house.releaseWindows(); this.refreshSolids(); this.comfort.setScenario(plan); }
   doorNear() {
     const f = new THREE.Vector3(-Math.sin(this.walk.yaw), 0, -Math.cos(this.walk.yaw)); const here = roomAt(this.walk.x, this.walk.z)?.id; let best: string | null = null, bd = 1.5;
     for (const d of this.house.doors.values()) { if (d.room && d.room !== here) continue; const v = d.center.clone().setY(0).sub(new THREE.Vector3(this.walk.x, 0, this.walk.z)), l = v.length(); if (l < bd && (l < 0.5 || v.dot(f) / l > 0.3)) { bd = l; best = d.id; } }
