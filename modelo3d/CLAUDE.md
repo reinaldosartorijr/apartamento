@@ -23,7 +23,7 @@ npm run build                            # type-check + single-file build
 
 ## Constraints from the owner
 
-- Never offer fixed or split air conditioning, window film or external blinds: the first cannot be installed, the condominium forbids the others. A test enforces this on the catalogue. The one exception, asked for by the owner, is the portable unit (`ar-portatil`) with its window duct (`duto-janela`, or `duto-janela-direita` when the unit stands right of the window); advice text still never suggests air conditioning. Ceiling fans are allowed, and the bedroom windows already have built-in roller shutters.
+- Never offer fixed or split air conditioning, window film or external blinds: the first cannot be installed, the condominium forbids the others. A test enforces this on the catalogue. The one exception, asked for by the owner, is the portable unit (`ar-portatil`) with its window duct (`duto-janela`, or `duto-janela-direita` when the unit stands right of the window), and its 12,000 BTU/h version for the living area (`ar-portatil-12`, with `duto-area-servico` or `duto-porta-terraco`; the first must never cover the fixed grille, which vents the gas); advice text still never suggests air conditioning. Ceiling fans are allowed, and the bedroom windows already have built-in roller shutters.
 - The whole floor is ceramic; `finish: 'madeira'` is only the look.
 - Walls are not editable: the floor plan forbids opening or removing them.
 - Everything runs locally. Do not add network calls, analytics or CDN assets, and do not bundle the video or the plan from `../Planta`. Coordinates in `site.ts` are rounded on purpose.

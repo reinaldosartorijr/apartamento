@@ -1,6 +1,6 @@
 /** Regras puras de encaixe, sobreposição e circulação. Sem dependência da cena. */
 import { CEILING, PARAPET, ROOMS, SOFFITS, WALLS, roomAt, slidingPassage, wallBoxes, type Box, type Opening, type Rect, type Room, type Wall } from '../data/apartment';
-import { typeOf } from '../data/catalog';
+import { typeOf, type TypeId } from '../data/catalog';
 import type { Item } from '../data/currentLayout';
 import { CEILING_LIGHTS } from '../data/utilities';
 
@@ -23,10 +23,20 @@ export function cornerBenchParts(w: number, d: number) {
   const seat = Math.min(0.45, w * 0.45, d * 0.45);
   return { seat, arm: d - seat };
 }
-/** Pontas do duto do ar portátil, no referencial do item: saída do aparelho na frente e furo da vedação da janela no fundo, do outro lado. `side` é o lado da janela: 1 = +x. */
-export function ductEnds(w: number, d: number, h: number, side: 1 | -1 = 1) {
-  const r = 0.07, strip = 0.2, panel = Math.min(1.2, h), hole = [side * (w / 2 - strip / 2), h - panel + Math.min(0.4, panel / 2), -d / 2 + 0.02];
-  return { r, strip, panel, start: [side * (-w / 2 + r + 0.02), 0.05, d / 2 - r - 0.01] as [number, number, number], hole: hole as [number, number, number] };
+/** Formato do duto: lado da janela (1 = +x), altura da vedação, altura do furo a partir da base da vedação e altura da saída do aparelho a partir da base do item. */
+export interface DuctShape { side: 1 | -1; panel?: number; hole?: number; start?: number }
+export const DUCTS: Partial<Record<TypeId, DuctShape>> = {
+  'duto-janela': { side: 1 }, 'duto-janela-direita': { side: -1 },
+  // A vedação para embaixo da veneziana fixa, que não pode ser coberta: ela ventila o gás.
+  'duto-area-servico': { side: 1, panel: 0.73, hole: 0.365 },
+  // Porta de correr: a vedação ocupa a altura toda do vão, e o furo fica abaixo do interruptor ao lado.
+  'duto-porta-terraco': { side: -1, panel: 2.07, hole: 0.87, start: 0.64 },
+};
+/** Pontas do duto do ar portátil, no referencial do item: saída do aparelho na frente e furo da vedação da janela no fundo, do outro lado. */
+export function ductEnds(w: number, d: number, h: number, shape: DuctShape | 1 | -1 = 1) {
+  const s: DuctShape = typeof shape === 'number' ? { side: shape } : shape, { side } = s;
+  const r = 0.07, strip = 0.2, panel = Math.min(s.panel ?? 1.2, h), hole = [side * (w / 2 - strip / 2), h - panel + Math.min(s.hole ?? 0.4, panel / 2), -d / 2 + 0.02];
+  return { r, strip, panel, start: [side * (-w / 2 + r + 0.02), s.start ?? 0.05, d / 2 - r - 0.01] as [number, number, number], hole: hole as [number, number, number] };
 }
 /** Contornos ocupados no piso; o sofá em L e o canto alemão têm dois. */
 export function footprint(i: Item, shrink = 0): Pt[][] {

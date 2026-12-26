@@ -120,6 +120,8 @@ export interface Cooler {
 /** Ar-condicionado portátil de um duto, 9.000 BTU/h (2.640 W nominais). Tudo ESTIMADO até haver um modelo escolhido. Fica ligado o dia todo porque desligado à noite as paredes devolvem o calor. */
 export const COOLERS: Partial<Record<TypeId, Cooler>> = {
   'ar-portatil': { watts: 1800, set: 24, exhaust: 300, from: 0, to: 24 },
+  // 12.000 BTU/h (3.520 W nominais), na mesma proporção de perdas. Para a sala e a cozinha: ligado só nas horas de uso.
+  'ar-portatil-12': { watts: 2400, set: 24, exhaust: 380, from: 11, to: 23 },
 };
 /** Fração do intervalo [h, h+dt] em que a fonte está ligada. */
 export function duty(s: Pick<Heat, 'from' | 'to'>, h: number, dt: number): number {
@@ -135,6 +137,7 @@ export const JETS: Partial<Record<TypeId, { v: number; reach: number; r: number 
   circulador: { v: 2.6, reach: 4.2, r: 0.14 },
   climatizador: { v: 1.4, reach: 2.2, r: 0.16 },
   'ar-portatil': { v: 1.8, reach: 2.8, r: 0.16 },
+  'ar-portatil-12': { v: 1.8, reach: 2.8, r: 0.16 },
 };
 
 /** Exaustor do banho: vazão (m³/h) de um modelo residencial comum. ESTIMADA até conferir a etiqueta do aparelho. */
