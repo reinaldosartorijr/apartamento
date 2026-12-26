@@ -23,6 +23,11 @@ export function cornerBenchParts(w: number, d: number) {
   const seat = Math.min(0.45, w * 0.45, d * 0.45);
   return { seat, arm: d - seat };
 }
+/** Pontas do duto do ar portátil, no referencial do item: saída do aparelho na frente e furo da vedação da janela no fundo, do outro lado. `side` é o lado da janela: 1 = +x. */
+export function ductEnds(w: number, d: number, h: number, side: 1 | -1 = 1) {
+  const r = 0.07, strip = 0.2, panel = Math.min(1.2, h), hole = [side * (w / 2 - strip / 2), h - panel + Math.min(0.4, panel / 2), -d / 2 + 0.02];
+  return { r, strip, panel, start: [side * (-w / 2 + r + 0.02), 0.05, d / 2 - r - 0.01] as [number, number, number], hole: hole as [number, number, number] };
+}
 /** Contornos ocupados no piso; o sofá em L e o canto alemão têm dois. */
 export function footprint(i: Item, shrink = 0): Pt[][] {
   if (i.type !== 'sofa-chaise' && i.type !== 'canto-alemao') return [corners(i, shrink)];

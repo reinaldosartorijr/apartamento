@@ -76,13 +76,13 @@ export class Store {
 
   private open(name: string) { this.active = name; this.items = this.layouts[name]; this.walls = this.wallsOf[name] ?? {}; this.past = []; this.future = []; this.selected = null; this.save(); }
   switchTo(name: string) { if (this.layouts[name]) this.open(name); }
-  freeName(base: string) { let n = base, k = 2; while (this.layouts[n]) n = `${base} ${k++}`; return n; }
+  freeName(base: string, copy = (k: number) => `${base} ${k}`) { let n = base, k = 2; while (this.layouts[n]) n = copy(k++); return n; }
   saveAs(name: string) { const n = this.freeName(name.trim().slice(0, 60) || 'Ideia'); this.layouts[n] = clone(this.items); this.wallsOf[n] = this.walls; this.open(n); return n; }
   deleteActive() { if (this.active === BASE) return; delete this.layouts[this.active]; delete this.wallsOf[this.active]; this.open(BASE); }
   /** Volta aos móveis e às paredes originais em um passo só; pode ser desfeito. */
   restore() { this.step({ items: clone(CURRENT_ITEMS), walls: {} }); }
-  /** Abre uma ideia pronta como layout novo, com as paredes atuais; o original não muda. */
-  addIdea(name: string, items: Item[]) { const n = this.freeName(name); this.layouts[n] = clone(items); this.wallsOf[n] = this.walls; this.open(n); return n; }
+  /** Abre uma ideia pronta como layout novo, com as paredes atuais; o original não muda. A repetida ganha "(2)", porque há ideias cujo nome já termina em número. */
+  addIdea(name: string, items: Item[]) { const n = this.freeName(name, (k) => `${name} (${k})`); this.layouts[n] = clone(items); this.wallsOf[n] = this.walls; this.open(n); return n; }
   import(text: string) { const l = importLayout(text), n = this.freeName(l.name); this.layouts[n] = l.items; this.wallsOf[n] = l.walls ?? {}; if (l.images) void this.images.put(l.images); this.open(n); return n; }
   export() { return exportLayout(this.active, this.items, this.walls, Object.fromEntries([...imagesIn(this.walls)].flatMap((id) => { const i = this.images.get(id); return i ? [[id, i]] : []; }))); }
 }

@@ -106,8 +106,21 @@ export const HEAT: Partial<Record<TypeId, Heat[]>> = {
   desumidificador: [{ watts: 250, from: 0, to: 24, what: 'desumidificador' }],
   climatizador: [{ watts: -250, from: 10, to: 22, what: 'climatizador' }],
 };
+export interface Cooler {
+  /** Calor que tira do ar no máximo (W), já descontados a umidade e o calor que o duto devolve ao cômodo. */
+  watts: number;
+  /** Temperatura do termostato (°C). */
+  set: number;
+  /** Ar do cômodo jogado para fora pelo duto (m³/h); a mesma vazão entra pelas aberturas e frestas da casa. */
+  exhaust: number;
+  from: number; to: number;
+}
+/** Ar-condicionado portátil de um duto, 9.000 BTU/h (2.640 W nominais). Tudo ESTIMADO até haver um modelo escolhido. Fica ligado o dia todo porque desligado à noite as paredes devolvem o calor. */
+export const COOLERS: Partial<Record<TypeId, Cooler>> = {
+  'ar-portatil': { watts: 1800, set: 24, exhaust: 300, from: 0, to: 24 },
+};
 /** Fração do intervalo [h, h+dt] em que a fonte está ligada. */
-export function duty(s: Heat, h: number, dt: number): number {
+export function duty(s: Pick<Heat, 'from' | 'to'>, h: number, dt: number): number {
   const part = (a: number, b: number) => Math.max(0, Math.min(h + dt, b) - Math.max(h, a));
   return (s.to > s.from ? part(s.from, s.to) : part(s.from, 24) + part(0, s.to)) / dt;
 }
@@ -119,6 +132,7 @@ export const JETS: Partial<Record<TypeId, { v: number; reach: number; r: number 
   'ventilador-torre': { v: 1.8, reach: 2.8, r: 0.22 },
   circulador: { v: 2.6, reach: 4.2, r: 0.14 },
   climatizador: { v: 1.4, reach: 2.2, r: 0.16 },
+  'ar-portatil': { v: 1.8, reach: 2.8, r: 0.16 },
 };
 
 /** Exaustor do banho: vazão (m³/h) de um modelo residencial comum. ESTIMADA até conferir a etiqueta do aparelho. */
@@ -129,7 +143,7 @@ export const SPILL = { share: 0.6, reach: 1 };
 /** Parte da altura do móvel que de fato barra o ar. Sem entrada aqui, conta a altura toda. */
 export const AIR_BLOCK: Partial<Record<TypeId, number>> = {
   'cama-casal': 0.5, 'cama-bau': 0.5, 'cama-solteiro': 0.6, 'cama-box': 0.8, 'mini-cama': 0.6, berco: 0.5, sofa: 0.65, 'sofa-chaise': 0.65, poltrona: 0.6, 'canto-alemao': 0.6,
-  'mesa-jantar': 0.1, 'mesa-redonda': 0.1, 'mesa-pe-central': 0.1, 'mesa-dobravel': 0.1, 'mesa-centro': 0.2, 'mesa-infantil': 0.1, escrivaninha: 0.15, 'bancada-dupla': 0.15,
+  'mesa-jantar': 0.1, 'mesa-redonda': 0.1, 'mesa-pe-central': 0.1, 'mesa-dobravel': 0.1, 'mesa-centro': 0.2, 'mesa-infantil': 0.1, 'mesa-elevatoria': 0.1, escrivaninha: 0.15, 'bancada-dupla': 0.15,
   cadeira: 0.3, banqueta: 0.2, 'cadeira-gamer': 0.4, 'cadeira-infantil': 0.3, planta: 0.6, luminaria: 0.05, fruteira: 0.4, 'bancada-vazada': 0.6,
   'ventilador-coluna': 0.1, 'ventilador-torre': 0.3, 'ventilador-parede': 0.2, circulador: 0.3, 'ventilador-teto': 0, 'ventilador-plafon': 0, lavatorio: 0.7, monitor: 0.5, 'monitor-braco': 0.5, notebook: 0.3,
 };

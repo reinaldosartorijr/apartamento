@@ -1,6 +1,6 @@
 /** Temperatura do ar e da massa (piso, laje e paredes) ao longo do dia. Coeficientes de projeto usuais, ESTIMADOS. */
 import { CEILING, ROOMS, WALLS, roomAt, slidingPassage, type Opening, type Wall } from '../data/apartment';
-import { GLASS, GRILLE, HEAT, SHUTTER, clearness, duty, shuttersAt, type Scenario } from '../data/climate';
+import { COOLERS, GLASS, GRILLE, HEAT, SHUTTER, clearness, duty, shuttersAt, type Scenario } from '../data/climate';
 import type { Item } from '../data/currentLayout';
 import { SITE } from '../data/site';
 import { DOORS, SOLIDS } from '../editor/rules';
@@ -126,8 +126,18 @@ function wallPairs(g: Grid): Int32Array {
   return out;
 }
 
+/** Aparelho com termostato ligado neste passo: onde o frio sai, o cômodo que ele mede, potência máxima (W) e ajuste (°C). */
+export interface Chiller { cells: number[]; room: number[]; watts: number; set: number }
+export function chillers(g: Grid, items: Item[], hour: number, dt: number): Chiller[] {
+  return items.flatMap((i) => {
+    const k = COOLERS[i.type], r = roomAt(i.x, i.z), f = k ? duty(k, hour % 24, dt) : 0; if (!k || !r || !f) return [];
+    const cells = around(g, i), n = ROOMS.indexOf(r), room: number[] = []; for (let c = 0; c < N; c++) if (g.air[c] && g.room[c] === n) room.push(c);
+    return cells.length ? [{ cells, room, watts: k.watts * f, set: k.set }] : [];
+  });
+}
+
 export interface State { air: Float64Array; mass: Float64Array }
-export interface StepInput { flows: { wind: Flow; exchange: Flow; fans: Flow; exhaust: Flow }; mix: Float32Array; windScale: number; fanScale: number; src: Sources; out: number; hall: number; sun: { v: readonly [number, number, number]; beam: number; diffuse: number }; dt: number }
+export interface StepInput { flows: { wind: Flow; exchange: Flow; fans: Flow; exhaust: Flow }; mix: Float32Array; windScale: number; fanScale: number; src: Sources; cool?: Chiller[]; out: number; hall: number; sun: { v: readonly [number, number, number]; beam: number; diffuse: number }; dt: number }
 
 /** Avança um passo: resolve o ar em equilíbrio e depois a massa, que responde devagar. */
 export function advance(g: Grid, sh: Shell[], st: State, q: StepInput, tol = 0.004) {
@@ -148,13 +158,24 @@ export function advance(g: Grid, sh: Shell[], st: State, q: StepInput, tol = 0.0
   }
   for (const k of sh) { const u = U_GLASS * k.glass; D[k.cell] += u; R[k.cell] += u * q.out; }
   const T = st.air, w = 1.75;
-  for (let n = 0; n < 600; n++) {
-    let worst = 0;
-    for (let m = 0; m < cells.length; m++) {
-      const c = cells[m], d = w * ((R[c] + E[c] * T[c + 1] + W[c] * T[c - 1] + S[c] * T[c + NX] + U[c] * T[c - NX]) / D[c] - T[c]);
-      T[c] += d; if (d > worst) worst = d; else if (-d > worst) worst = -d;
+  const solve = () => {
+    for (let n = 0; n < 600; n++) {
+      let worst = 0;
+      for (let m = 0; m < cells.length; m++) {
+        const c = cells[m], d = w * ((R[c] + E[c] * T[c + 1] + W[c] * T[c - 1] + S[c] * T[c + NX] + U[c] * T[c - NX]) / D[c] - T[c]);
+        T[c] += d; if (d > worst) worst = d; else if (-d > worst) worst = -d;
+      }
+      if (worst < tol) break;
     }
-    if (worst < tol) break;
+  };
+  solve();
+  // O ar responde em proporção ao frio: resolve com o aparelho no máximo e fica com a parcela que leva o cômodo ao ajuste.
+  for (const k of q.cool ?? []) {
+    const mean = () => k.room.reduce((s, c) => s + T[c], 0) / k.room.length, warm = mean(); if (warm <= k.set) continue;
+    const before = T.slice(), each = k.watts / k.cells.length;
+    for (const c of k.cells) R[c] -= each;
+    solve(); const part = Math.min(1, (warm - k.set) / Math.max(1e-6, warm - mean()));
+    if (part < 1) { for (const c of k.cells) R[c] += each * (1 - part); for (const c of cells) T[c] = before[c] + (T[c] - before[c]) * part; }
   }
   const C = C_MASS * G * G, gain = new Float64Array(N), loss = new Float64Array(N).fill(hA);
   for (const c of cells) gain[c] = hA * T[c] + q.src.sunMass[c] + q.src.gear[c] * 0.4;

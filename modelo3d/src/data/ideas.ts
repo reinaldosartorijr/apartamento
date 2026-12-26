@@ -73,7 +73,26 @@ export const OFFICE_ITEMS: Item[] = [
   plan('canto-alemao', 3.343, 3.398, 180), plan('mesa-redonda', 3.205, 3.21, 0, { color: '#b9854f', name: 'Mesa do canto alemão' }),
 ];
 
-/** Tudo aberto, com as persianas dos quartos descidas só das 5h às 9h: barra o sol mais forte e deixa luz natural no expediente. */
+/**
+ * Ideia pronta "Quarto e escritório 2": a anterior com escritório para uma pessoa, mesa que sobe e desce,
+ * ar-condicionado portátil e sem ventiladores. Cama, roupeiro, ponte e canto alemão são os mesmos.
+ */
+const plan2 = maker('escritorio2');
+const SWAPPED = new Set<TypeId>(['bancada-dupla', 'gabinete-gamer', 'monitor-braco', 'notebook', 'cadeira-gamer', 'ventilador-plafon', 'ventilador-parede', 'climatizador']);
+export const OFFICE2_ITEMS: Item[] = [
+  ...OFFICE_ITEMS.filter((i) => !SWAPPED.has(i.type)),
+  // Mesa de 1,20 m encostada à esquerda: a cadeira fica ao lado da cama, com piso livre atrás para trabalhar em pé.
+  plan2('mesa-elevatoria', 7.185, 0.37, 0), plan2('cadeira-gamer', 7.185, 1.04, 180),
+  plan2('monitor-braco', 7.185, 0.13, 0, { y: 0.75 }), plan2('notebook', 7.58, 0.4, 0, { y: 0.75 }),
+  // Gabinete no piso ao lado da mesa: não sobe com ela e fica longe da entrada de ar do aparelho.
+  plan2('gabinete-gamer', 7.93, 0.3, 0),
+  // Continua o armário aéreo até a passagem, onde ficava o ventilador de parede.
+  plan2('armario-aereo', 6.752, 1.4275, 90, { w: 0.7, h: 0.71, y: 1.75, color: '#f1efea', name: 'Armário aéreo da passagem' }),
+  // Ar portátil no canto direito, ao lado da janela, com 12 cm atrás para o duto e a entrada de ar.
+  plan2('ar-portatil', 8.708, 0.3, 0), plan2('duto-janela-direita', 8.464, 0.1525, 0, { w: 0.668, d: 0.295 }),
+];
+
+/** Vale para as duas ideias de quarto e escritório. Tudo aberto, com as persianas dos quartos descidas só das 5h às 9h: barra o sol mais forte e deixa luz natural no expediente. */
 export const OFFICE_SCENARIO: ScenarioPlan = {
   openings: eachOpening(() => ({ plan: 'abertas', gap: 'total', from: 18, to: 9 })),
   shutters: 'horario', shutFrom: 5, shutTo: 9, drop: 'total', fans: true, exhaust: false,

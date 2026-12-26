@@ -23,7 +23,7 @@ npm run build                            # type-check + single-file build
 
 ## Constraints from the owner
 
-- Never offer air conditioning, window film or external blinds: the first cannot be installed, the condominium forbids the others. A test enforces this on the catalogue. Ceiling fans are allowed, and the bedroom windows already have built-in roller shutters.
+- Never offer fixed or split air conditioning, window film or external blinds: the first cannot be installed, the condominium forbids the others. A test enforces this on the catalogue. The one exception, asked for by the owner, is the portable unit (`ar-portatil`) with its window duct (`duto-janela`, or `duto-janela-direita` when the unit stands right of the window); advice text still never suggests air conditioning. Ceiling fans are allowed, and the bedroom windows already have built-in roller shutters.
 - The whole floor is ceramic; `finish: 'madeira'` is only the look.
 - Walls are not editable: the floor plan forbids opening or removing them.
 - Everything runs locally. Do not add network calls, analytics or CDN assets, and do not bundle the video or the plan from `../Planta`. Coordinates in `site.ts` are rounded on purpose.
@@ -69,7 +69,7 @@ Behaviour that is easy to break:
 
    Cabinets and drawers open: build the case with `k.body` (hollow) and put each front, with its handle, in the kit returned by `k.door`, `k.drawer` or `k.move`; `k.fronts` already does it. `src/scene/parts.ts` animates them. The open state lives in `App`, not in `Item`, so it is never saved, and it has no collision.
 
-3. If it heats the room, moves air, shades a window or lets air pass under it, add it to `HEAT`, `JETS`, `SHADES` or `AIR_BLOCK` in `src/data/climate.ts`.
+3. If it heats the room, moves air, shades a window or lets air pass under it, add it to `HEAT`, `COOLERS`, `JETS`, `SHADES` or `AIR_BLOCK` in `src/data/climate.ts`. `COOLERS` is for units with a thermostat and an exhaust duct: `advance` scales their power to hold the room at `set`, and `exhaustFlow` takes the duct air out of the house.
 
 Type ids are stored in saved layouts and exported files, and import rejects unknown ones, so do not rename or remove them.
 

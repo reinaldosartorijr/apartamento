@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { typeOf, type TypeId } from '../data/catalog';
 import type { Item } from '../data/currentLayout';
-import { chaiseParts, cornerBenchParts } from '../editor/rules';
+import { chaiseParts, cornerBenchParts, ductEnds } from '../editor/rules';
 import type { Move, PartKind } from './parts';
 import { darkGlass, mat, shade, texMat, texPlane, textures } from './materials';
 
@@ -187,6 +187,13 @@ const B: Record<TypeId, Build> = {
   monitor: (k, { w, d, h }, c) => { k.box(w * 0.4, 0.012, d, mat(c)); k.box(0.04, 0.12, 0.03, mat(c), 0, 0.01, -0.03); k.box(w, h - 0.11, 0.03, mat(c, 0.35), 0, 0.11); k.box(w - 0.02, h - 0.13, 0.003, mat('#24384a', 0.12), 0, 0.12, 0.0165); },
 
   // Tampo solto da parede atrás: o vão recebe os cabos. Nicho central aberto e elevado para os gabinetes.
+  // Dois pés em T com colunas telescópicas: a altura do item é a do tampo.
+  'mesa-elevatoria': (k, { w, d, h }, c) => {
+    const m = mat(BLACK, 0.45, 0.4), T = 0.025, fw = Math.min(1.8, w - 0.12), under = h - T, foot = Math.min(0.7, d), low = Math.min(0.56, under * 0.8);
+    k.box(w, T, d, mat(c, 0.6), 0, under); k.box(fw - 0.1, 0.04, 0.06, m, 0, under - 0.045);
+    for (const s of [-1, 1]) { const x = s * (fw / 2 - 0.045); k.box(0.09, 0.03, foot, m, x); k.box(0.09, low, 0.06, m, x, 0.03); k.box(0.07, under - low - 0.03, 0.045, m, x, low + 0.03); k.box(0.05, 0.025, d * 0.82, m, x, under - 0.025); }
+    k.box(0.13, 0.018, 0.035, m, w / 2 - 0.16, under - 0.018, d / 2 - 0.02); k.box(0.05, 0.006, 0.004, mat('#4fb3c8', 0.5, 0, '#2f8fa6'), w / 2 - 0.17, under - 0.012, d / 2 - 0.002);
+  },
   'bancada-dupla': (k, { w, d, h }, c) => {
     const top = mat(c, 0.55), side = mat(WHITE, 0.5), T = 0.02, gap = 0.04, nw = Math.min(0.58, w * 0.3), nd = d - 0.06, y = h - 0.035;
     k.box(w, 0.035, d - gap, top, 0, y, gap / 2); k.box(w, 0.05, T, top, 0, y - 0.05, d / 2 - 0.03);
@@ -467,9 +474,28 @@ const B: Record<TypeId, Build> = {
   circulador: (k, { w, d, h }, c) => { k.box(w * 0.7, 0.03, d * 0.7, mat(c)); for (const s of [-1, 1]) k.box(0.025, h * 0.55, 0.04, mat(c), s * w * 0.46, 0.02); fanHead(k, Math.min(w, h) / 2 - 0.02, h - Math.min(w, h) / 2 + 0.01, 0, c); },
   climatizador: (k, { w, d, h }, c) => { k.soft(w, h - 0.06, d, mat(c, 0.5), 0, 0.06, 0, 0.03); k.box(w * 0.8, h * 0.26, 0.01, mat('#50585d'), 0, h * 0.62, d / 2); for (let i = 0; i < 6; i++) k.box(w * 0.78, 0.008, 0.014, mat('#c8ced1'), 0, h * (0.65 + i * 0.038), d / 2 + 0.004); k.box(w * 0.5, 0.14, 0.008, mat('#9fc7d4', 0.2), 0, 0.14, d / 2); for (const s of [-1, 1]) k.ball(0.03, mat(DARK), s * w * 0.38, 0.03, 0); },
   desumidificador: (k, { w, d, h }, c) => { k.soft(w, h, d, mat(c, 0.5), 0, 0, 0, 0.03); for (let i = 0; i < 5; i++) k.box(w * 0.7, 0.01, 0.01, mat('#9aa2a6'), 0, h * (0.6 + i * 0.06), d / 2); k.box(w * 0.5, 0.08, 0.008, mat('#9fc7d4', 0.2), 0, 0.08, d / 2); },
+  'ar-portatil': (k, { w, d, h }, c) => {
+    const m = mat(c, 0.45), dark = mat('#50585d'); k.soft(w, h - 0.05, d, m, 0, 0.05, 0, 0.04);
+    // Saída de ar no alto da frente, visor em cima e bocal do duto atrás.
+    k.box(w * 0.8, h * 0.13, 0.01, dark, 0, h * 0.76, d / 2 - 0.002); for (let i = 0; i < 4; i++) k.box(w * 0.78, 0.008, 0.016, mat('#dfe4e6'), 0, h * (0.78 + i * 0.03), d / 2 + 0.002);
+    k.box(w * 0.34, 0.004, 0.06, mat(BLACK, 0.15), 0, h - 0.002, d * 0.22); k.box(w * 0.7, h * 0.3, 0.006, mat(shade(c, 0.93), 0.6), 0, h * 0.22, d / 2 - 0.001);
+    k.cyl(0.08, 0.03, dark, 0, h - 0.02, -d / 2 + 0.1); for (const a of [-1, 1]) for (const b of [-1, 1]) k.ball(0.026, mat(DARK), a * w * 0.38, 0.026, b * d * 0.34);
+  },
+  'duto-janela': (k, i, c) => duct(k, i, c, 1),
+  'duto-janela-direita': (k, i, c) => duct(k, i, c, -1),
   'sob-medida': (k, { w, d, h }, c) => { k.soft(w, h, d, mat(c, 0.7), 0, 0, 0, 0.012); },
 };
 
+/** Duto sanfonado que sobe do aparelho e entra na vedação da janela, no fundo. Se o item é comprido, corre rente ao lado do aparelho. */
+function duct(k: Kit, { w, d, h }: { w: number; d: number; h: number }, c: string, side: 1 | -1) {
+  const { r, strip, panel, start: [sx, sy, sz], hole: [ex, ey, ez] } = ductEnds(w, d, h, side), m = mat(c, 0.6), v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), dx = ex - sx, rise = v(sx, sy + (ey - sy) * 0.6, sz);
+  const way = d > 0.8 ? [v(sx, ey, sz - d * 0.22), v(sx, ey, ez + d * 0.25), v(sx + dx * 0.6, ey, ez + 0.16)] : [v(sx + dx * 0.22, ey - 0.03, sz), v(sx + dx * 0.7, ey, sz - (sz - ez) * 0.25)];
+  const path = new THREE.CatmullRomCurve3([v(sx, sy, sz), rise, ...way, v(ex, ey, ez)], false, 'catmullrom', 0.5);
+  k.add(new THREE.TubeGeometry(path, 72, r * 0.9, 16), m, 0, 0, 0);
+  const ring = mat(shade(c, 0.86), 0.6), n = Math.max(8, Math.round(path.getLength() / 0.045));
+  for (let i = 1; i < n; i++) { const p = path.getPointAt(i / n), o = k.add(new THREE.TorusGeometry(r * 0.9, r * 0.1, 6, 18), ring, p.x, p.y, p.z); o.quaternion.setFromUnitVectors(v(0, 0, 1), path.getTangentAt(i / n)); }
+  k.box(strip, panel, 0.018, m, ex, h - panel, -d / 2 + 0.01); k.box(strip * 0.88, r * 2.3, 0.02, ring, ex, ey - r * 1.15, -d / 2 + 0.022);
+}
 function sofa(k: Kit, w: number, d: number, h: number, c: string, chaise: 0 | 1) {
   const m = mat(c, 0.95), m2 = mat(shade(c, 1.1), 0.95), P = chaiseParts(w, d), { arm, inner: iw, n } = P, seat = chaise ? P.seat : d, zb = -d / 2;
   k.soft(w, 0.26, seat, m, 0, 0.06, zb + seat / 2, 0.04);

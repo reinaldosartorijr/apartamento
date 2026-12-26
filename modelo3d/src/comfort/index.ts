@@ -1,13 +1,13 @@
 /** Junta clima, ar e calor em um dia de análise. `analyzeSteps` cede a vez entre etapas para não travar a tela. */
 import { ROOMS } from '../data/apartment';
-import { clearness, outdoor, openingsAt, shuttersAt, windAt, type OpenShare, type Scenario } from '../data/climate';
+import { COOLERS, clearness, duty, outdoor, openingsAt, shuttersAt, windAt, type OpenShare, type Scenario } from '../data/climate';
 import type { Item } from '../data/currentLayout';
 import { SITE } from '../data/site';
 import { sunPosition, sunVector } from '../sun/sun';
 import { exchangeFlow, exhaustFlow, fanFlow, velocity, windFlow, type Flow } from './airflow';
 import { diagnose, findPockets, type Finding, type Pocket } from './diagnose';
-import { N, buildGrid, openIn, type Grid } from './grid';
-import { advance, irradiance, shell, sources, type Sources, type State } from './heat';
+import { N, buildGrid, cellAt, openIn, type Grid } from './grid';
+import { advance, chillers, irradiance, shell, sources, type Sources, type State } from './heat';
 
 export interface ComfortInput { items: Item[]; doors: Record<string, boolean>; date: { y: number; m: number; d: number }; facade: number; scenario: Scenario }
 export interface Step {
@@ -39,18 +39,19 @@ export function airBonus(v: number): number {
 /** Limite superior do conforto adaptativo, faixa de 80% (ASHRAE 55). */
 export const comfortLimit = (outMean: number) => 0.31 * Math.min(33.5, Math.max(10, outMean)) + 21.3;
 
-function* airState(input: ComfortInput, windows: OpenShare, shutters: number, done: number): Generator<number, AirState> {
+function* airState(input: ComfortInput, windows: OpenShare, shutters: number, ducts: Item[], done: number): Generator<number, AirState> {
   const grid = buildGrid({ items: input.items, isOpen: openIn(input.doors), shutters, windows }); yield done;
   const fans = fanFlow(grid, input.scenario.fans ? input.items : []); yield done;
   const wind = windFlow(grid, input.scenario); yield done;
-  return { windows, shutters, grid, wind, exchange: exchangeFlow(grid, input.scenario), fans: fans.flow, exhaust: exhaustFlow(grid, input.scenario.exhaust), mix: fans.mix };
+  return { windows, shutters, grid, wind, exchange: exchangeFlow(grid, input.scenario), fans: fans.flow, exhaust: exhaustFlow(grid, input.scenario.exhaust, ducts.map((i) => ({ cell: cellAt(i.x, i.z), q: COOLERS[i.type]!.exhaust / 3600 }))), mix: fans.mix };
 }
 
 export function* analyzeSteps(input: ComfortInput): Generator<number, Analysis> {
   const sc = input.scenario, hours = Array.from({ length: 24 / DT }, (_, k) => k * DT);
-  // Cada combinação de janela e persiana que ocorre no dia pede um cálculo de ar.
-  const states = new Map<string, AirState>(), key = (h: number) => `${Object.values(openingsAt(sc, h))}|${shuttersAt(sc, h)}`;
-  for (const h of hours) if (!states.has(key(h))) states.set(key(h), yield* airState(input, openingsAt(sc, h), shuttersAt(sc, h), 0.02 + states.size * 0.02));
+  // Cada combinação de janela, persiana e ar portátil ligado que ocorre no dia pede um cálculo de ar.
+  const ducts = (h: number) => input.items.filter((i) => COOLERS[i.type] && duty(COOLERS[i.type]!, h, DT) > 0);
+  const states = new Map<string, AirState>(), key = (h: number) => `${Object.values(openingsAt(sc, h))}|${shuttersAt(sc, h)}|${ducts(h).map((i) => i.id)}`;
+  for (const h of hours) if (!states.has(key(h))) states.set(key(h), yield* airState(input, openingsAt(sc, h), shuttersAt(sc, h), ducts(h), 0.02 + states.size * 0.02));
   yield 0.1;
   // Referência do dia: a hora mais aberta. A porta do terraço pesa mais porque só ela acrescenta células de ar à grade.
   const score = (s: AirState) => (s.windows.terraco > 0 ? 10 : 0) + Object.values(s.windows).reduce((p, q) => p + q, 0) - s.shutters / 100;
@@ -62,7 +63,7 @@ export function* analyzeSteps(input: ComfortInput): Generator<number, Analysis> 
     const s = at(h), m = h + dt / 2, pos = sunPosition(input.date, m, SITE), k = Math.floor(h / DT);
     const a = src[k], b = dt > DT ? src[k + 1] : a, mean = (x: Float32Array, y: Float32Array) => (x === y ? x : x.map((v, c) => (v + y[c]) / 2));
     const now: Sources = { sunMass: mean(a.sunMass, b.sunMass), sunAir: mean(a.sunAir, b.sunAir), gear: mean(a.gear, b.gear), gains: a.gains };
-    advance(s.grid, sh, st, { flows: s, mix: s.mix, windScale: windAt(m), fanScale: 1, src: now, out: outdoor(sc.day, input.date, m, sc.temp), hall: outMean + 1, sun: { v: sunVector(pos, input.facade), ...irradiance(pos.altitude, clearness(sc.day)) }, dt }, tol);
+    advance(s.grid, sh, st, { flows: s, mix: s.mix, windScale: windAt(m), fanScale: 1, src: now, cool: chillers(s.grid, input.items, h, dt), out: outdoor(sc.day, input.date, m, sc.temp), hall: outMean + 1, sun: { v: sunVector(pos, input.facade), ...irradiance(pos.altitude, clearness(sc.day)) }, dt }, tol);
   };
   let past = st.mass.slice(), step = 0;
   for (let d = 0; d < SPIN_MAX; d++) {

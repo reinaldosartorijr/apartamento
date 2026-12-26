@@ -45,6 +45,8 @@ export const CATALOG = {
   'mesa-redonda': t('Mesa redonda', 'Escritório', 0.9, 0.9, 0.76, '#f1efea', 'piso', { table: true }),
   'mesa-pe-central': t('Mesa de pé central', 'Escritório', 1.0, 0.7, 0.76, '#b9854f', 'piso', { table: true }),
   'mesa-dobravel': t('Mesa dobrável', 'Escritório', 0.6, 0.5, 0.72, '#3a3d42', 'piso', { table: true }),
+  // Medidas da GenioDesk PRO, conferidas no site do fabricante em 25/12/2026: tampo de 120 × 70 × 2,5 cm, altura de 66 a 129 cm.
+  'mesa-elevatoria': t('Mesa com regulagem de altura', 'Escritório', 1.2, 0.7, 0.75, '#232428', 'piso', { table: true }),
   'cadeira': t('Cadeira', 'Escritório', 0.45, 0.5, 0.88, '#b9854f', 'piso', { tucks: true }),
   'banqueta': t('Banqueta', 'Escritório', 0.38, 0.38, 0.65, '#d9b778', 'piso', { tucks: true }),
   'escrivaninha': t('Escrivaninha', 'Escritório', 1.2, 0.6, 0.75, '#c8975f', 'piso', { table: true }),
@@ -109,6 +111,9 @@ export const CATALOG = {
   'circulador': t('Circulador de ar', 'Conforto térmico', 0.35, 0.28, 0.4, '#33353a', 'apoio'),
   'climatizador': t('Climatizador evaporativo', 'Conforto térmico', 0.38, 0.32, 0.8, '#eef0f1'),
   'desumidificador': t('Desumidificador', 'Conforto térmico', 0.34, 0.24, 0.5, '#eef0f1'),
+  'ar-portatil': t('Ar-condicionado portátil', 'Conforto térmico', 0.42, 0.36, 0.72, '#eef0f1'),
+  'duto-janela': t('Duto do ar portátil com vedação, aparelho à esquerda', 'Conforto térmico', 0.74, 1.5, 1.54, '#eef0f1', 'piso', { y: 0.66, soft: true }),
+  'duto-janela-direita': t('Duto do ar portátil com vedação, aparelho à direita', 'Conforto térmico', 0.67, 0.3, 1.54, '#eef0f1', 'piso', { y: 0.66, soft: true }),
   'cortina-blackout': t('Cortina blackout', 'Conforto térmico', 1.4, 0.1, 2.3, '#6d7480', 'parede', { y: 0.04, soft: true }),
   'persiana-interna': t('Persiana interna', 'Conforto térmico', 1.35, 0.06, 1.35, '#e6dfd0', 'parede', { y: 0.92, soft: true }),
   'rolo-interno': t('Rolô interno', 'Conforto térmico', 1.35, 0.07, 1.35, '#d8d2c4', 'parede', { y: 0.92, soft: true }),
