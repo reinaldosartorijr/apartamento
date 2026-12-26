@@ -311,6 +311,23 @@ const B: Record<TypeId, Build> = {
     k.cyl(0.012, 0.16, mat(INOX, 0.25, 0.7), 0, h, -d / 2 + 0.035); k.box(0.02, 0.02, 0.15, mat(INOX, 0.25, 0.7), 0, h + 0.15, -d / 2 + 0.1);
   },
   'armario-aereo': (k, { w, d, h }, c) => { k.body(w, h, d - 0.02, mat(shade(c, 0.95)), 0, 0, -0.01, { shelves: h > 0.5 ? [h / 2] : [] }); k.fronts(w, h, d / 2 - 0.02, Math.max(1, Math.round(w / 0.42)), 1, mat(c), 0); },
+  // Rodapé recuado, prateleiras a cada 40 cm mais ou menos e portas da mesma largura das do armário aéreo.
+  'armario-portas': (k, { w, d, h }, c) => {
+    const base = 0.08, bh = h - base, n = Math.max(1, Math.round(bh / 0.4));
+    k.box(w, base, d - 0.07, mat(shade(c, 0.7)), 0, 0, -0.035);
+    k.body(w, bh, d - 0.02, mat(shade(c, 0.95)), 0, base, -0.01, { shelves: Array.from({ length: n - 1 }, (_, i) => (bh * (i + 1)) / n) });
+    k.fronts(w, bh, d / 2 - 0.02, Math.max(1, Math.round(w / 0.42)), 1, mat(c), base, 0, 'barra');
+  },
+  // Duas folhas de correr em trilhos: serve onde não há espaço na frente para porta de abrir. Puxador embutido, para uma passar atrás da outra.
+  'armario-correr': (k, { w, d, h }, c) => {
+    const base = 0.06, bh = h - base, cw = w / 2;
+    k.box(w, base, d - 0.07, mat(shade(c, 0.7)), 0, 0, -0.035); k.body(w, bh, d - 0.05, mat(shade(c, 0.95)), 0, base, -0.025, { shelves: [bh / 2] });
+    for (const s of [-1, 1]) {
+      const p = k.move('correr', -s * cw), x = (s * cw) / 2, z = d / 2 - (s > 0 ? 0.012 : 0.034);
+      p.box(cw - 0.004, bh - 0.05, 0.018, mat(c), x, base + 0.025, z); p.box(0.018, 0.14, 0.003, mat(DARK, 0.4, 0.5), x + s * (cw / 2 - 0.035), base + bh * 0.55, z + 0.01);
+    }
+    for (const y of [base, h - 0.025]) k.box(w, 0.025, 0.048, mat('#b9b6b0', 0.4, 0.4), 0, y, d / 2 - 0.024);
+  },
   // Porta única que abre para cima, com puxador embaixo no centro.
   'armario-basculante': (k, { w, d, h }, c) => { k.body(w, h, d - 0.02, mat(shade(c, 0.95)), 0, 0, -0.01); const p = k.move('basculante', -Math.PI / 2, [0, h - 0.004, d / 2 - 0.002]); p.box(w - 0.008, h - 0.008, 0.018, mat(c), 0, 0.004, d / 2 - 0.011); p.ball(0.013, mat(DARK, 0.4, 0.5), 0, 0.05, d / 2 + 0.008); },
   'nicho-microondas': (k, { w, d, h }, c) => {

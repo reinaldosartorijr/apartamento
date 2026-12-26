@@ -94,14 +94,30 @@ Na simulação do 21 de dezembro, num dia típico, a média dos cômodos cai de 
 #### Dormitório 1: casal e escritório
 
 - saem o guarda-roupa, os criados-mudos, a TV e o ventilador de coluna;
-- mesa com regulagem de altura elétrica sob a janela, encostada à esquerda, com as medidas da GenioDesk PRO: tampo de 120 × 70 cm, altura de 66 a 129 cm;
-- um computador, um monitor em braço, um notebook e uma cadeira; o gabinete fica no piso, ao lado da mesa;
+- mesa com regulagem de altura elétrica sob a janela, a 15 cm do ar portátil, com as medidas da GenioDesk PRO: tampo de 120 × 70 cm, altura de 66 a 129 cm;
+- um computador, um monitor em braço, um notebook e uma cadeira; o gabinete fica no piso, embaixo da mesa, junto do pé esquerdo;
 - cama com baú encostada à direita, com prateleira na cabeceira e armários em ponte por cima;
 - roupeiro até o teto (96 × 55 × 246 cm) ao lado da cama, com maleiro e nicho lateral na altura do travesseiro;
-- armários aéreos por toda a parede esquerda, da janela até a passagem (105 + 70 cm de largura, 35 de profundidade, 71 de altura), a 175 cm do piso;
+- armários por toda a parede esquerda, a da TV, da janela até a passagem, com 175 cm de largura e 35 de profundidade:
+  - no alto, a 175 cm do piso, os aéreos (105 + 70 cm de largura, 71 de altura);
+  - embaixo, na passagem, um armário de portas com prateleiras, do piso até os aéreos (105 × 175 cm);
+  - junto da janela, um armário baixo do piso até 85 cm (70 cm de largura), com portas de correr, porque a mesa fica a 22 cm dele e uma porta de abrir bateria nela;
+  - sobre o baixo, um armário de 70 × 90 cm com portas que abrem por cima do tampo, com a mesa na altura de sentar;
 - ar-condicionado portátil de 9.000 BTU/h no canto direito, com duto curto até uma vedação na borda da janela, e nenhum ventilador.
 
-A cadeira fica ao lado da cama, com mais de 1 m de piso livre atrás. É o que torna o tampo de 120 cm o melhor tamanho aqui: com 140 cm ou mais, sentar no centro da mesa já põe a cadeira diante da cama. Entre a mesa e a cama sobram 46 cm, só para passar até a janela e o aparelho.
+**O preço de aproximar a mesa do ar portátil:** a cadeira fica diante da cama, e não mais ao lado dela. Entre o tampo e a cama há 46 cm. Dá para sentar com a cadeira um pouco embaixo do tampo e para trabalhar em pé, mas não para recuar: sai-se pela esquerda. Para voltar a ter piso livre atrás da cadeira, a mesa precisa encostar na parede esquerda, sem os dois armários junto da janela. Entre os armários e a cama sobram 61 cm de passagem.
+
+O armário baixo se alcança bem pela metade da passagem; a metade da janela fica atrás da mesa e serve para o que se usa pouco.
+
+Os armários têm 35 cm de profundidade: servem para roupa dobrada, livros e caixas, não para cabides. Com 55 cm, a passagem cairia para 41 cm.
+
+**Tomadas do dormitório 1**, todas de 10 A na planta:
+
+| Tomada | Onde fica | Uso |
+|---|---|---|
+| Baixa, na parede da janela | atrás do ar portátil | só o ar portátil |
+| Duas altas, na parede da TV, a 126 cm da janela | atrás do armário aéreo | mesa, monitor, notebook e gabinete, com o cabo descendo por dentro do armário de portas e saindo no rodapé do armário baixo |
+| Baixa, na parede direita | atrás da cama | sem acesso com a cama no lugar |
 
 Para ver a mesa em pé, clique nela e mude **Altura** (por exemplo, para 110 cm): o monitor e o notebook sobem junto. Testei de 66 a 129 cm e nada bate no armário aéreo.
 
@@ -110,23 +126,27 @@ O calor vem quase todo do computador gamer. Simulação do dormitório 1 em 21 d
 | Situação | Média 9h às 18h | Pico | Acima do limite |
 |---|---|---|---|
 | Como está hoje | 27,9 °C | 28,3 °C | 0 h |
-| Ideia sem o ar portátil deste quarto nem persiana | 30,2 °C | 31,2 °C | 15 h |
-| Ideia sem o ar portátil deste quarto, com persiana | 29,5 °C | 30,7 °C | 12 h |
-| Os dois ares portáteis só das 9h às 18h | 25,4 °C | 26,8 °C | 0 h |
-| **Ideia completa** (ar o dia todo, termostato em 24 °C) | 24,9 °C | 25,0 °C | 0 h |
-| Completa, com a janela e a porta do quarto fechadas | 24,9 °C | 25,2 °C | 0 h |
+| Ideia sem o ar portátil deste quarto nem persiana | 30,6 °C | 31,7 °C | 16,5 h |
+| Ideia sem o ar portátil deste quarto, com persiana | 30,0 °C | 31,3 °C | 14,5 h |
+| Os dois ares portáteis só das 9h às 18h | 25,5 °C | 27,0 °C | 0 h |
+| **Ideia completa** (ar o dia todo, termostato em 24 °C) | 25,0 °C | 25,1 °C | 0 h |
+| Completa, com a janela e a porta do quarto fechadas | 25,0 °C | 25,2 °C | 0 h |
 
-A temperatura da tabela é a sentida, média entre o ar e as paredes, por isso fica acima dos 24 °C do termostato. Num dia muito quente, a média das 9h às 18h cai de 32,9 °C (sem o ar portátil deste quarto) para 25,3 °C. Com um computador só, ligar o aparelho apenas no expediente já basta num dia típico; à noite o quarto fica perto de 27 °C.
+A temperatura da tabela é a sentida, média entre o ar e as paredes, por isso fica acima dos 24 °C do termostato. Num dia muito quente, a média das 9h às 18h cai de 33,5 °C (sem o ar portátil deste quarto) para 25,3 °C. Com um computador só, ligar o aparelho apenas no expediente já basta num dia típico; à noite o quarto fica perto de 27 °C.
 
-O aparelho fica no canto direito, com 12 cm livres atrás e uma tomada baixa ao lado; o duto sobe até a borda da janela. Potência, vazão e horário são estimados e ficam em `COOLERS`, em `src/data/climate.ts`. A conta não inclui o ruído nem o consumo de energia. Para testar outra potência, mude `gabinete-gamer` em `src/data/climate.ts`.
+O aparelho fica no canto direito, com 12 cm livres atrás e uma tomada baixa nesse vão; o duto sobe até a borda da janela. Potência, vazão e horário são estimados e ficam em `COOLERS`, em `src/data/climate.ts`. A conta não inclui o ruído nem o consumo de energia. Para testar outra potência, mude `gabinete-gamer` em `src/data/climate.ts`.
 
 Antes de encomendar os móveis do dormitório 1:
 
 - [ ] Medir o quarto, o peitoril da janela e o colchão
 - [ ] Medir na tomada o consumo do computador
+- [ ] Gabinete embaixo da mesa: sobram uns 67 cm para as pernas entre ele e o pé direito. Conferir a altura da travessa da mesa e a do gabinete
 - [ ] Mesa: deixar folga nos cabos do gabinete, que fica no piso, para os 63 cm que o tampo sobe, e conferir se ela não bate no trinco ou no puxador da janela
 - [ ] Pedir a um eletricista que avalie o circuito: as tomadas do quarto na planta são de 10 A
-- [ ] Combinar com o marceneiro as duas tomadas altas da parede esquerda, a 126 cm da janela: elas ficam atrás do armário aéreo da passagem. Peça um recorte no fundo e um furo na base, para o cabo descer até a mesa
+- [ ] Combinar com o marceneiro as duas tomadas altas da parede da TV, a 126 cm da janela: recorte no fundo do armário aéreo, passagem de cabo para o armário de portas logo abaixo, furo na lateral para o armário baixo e saída no rodapé, junto da mesa. O ponto de TV alto, a 88 cm da janela, também fica atrás do aéreo
+- [ ] Pedir ao eletricista o preço de uma tomada baixa nova na parede da TV, com recorte no fundo do armário baixo: dispensa a descida do cabo por dentro do armário
+- [ ] Conferir onde ficam de verdade as tomadas da parede da TV antes de cortar o armário: a planta só diz "alta", e o modelo supõe 210 cm do piso
+- [ ] Sentar no espaço antes de comprar: marcar no piso a mesa (120 × 70 cm) a 57 cm da parede esquerda e testar a cadeira nos 46 cm até a cama
 - [ ] Ar portátil: confirmar o comprimento do duto. No modelo ele percorre cerca de 1,1 m, e muitos aparelhos trazem 1,5 m
 - [ ] Ar portátil: usar só para ele a tomada baixa do canto direito, sem o computador. Um de 9.000 BTU/h consome perto de 1 kW (8 A em 127 V), e o computador, mais 3 A. Inclua isso na avaliação do eletricista
 - [ ] Ar portátil: ver com o condomínio se a vedação na janela é aceita, e onde vai a água, se o modelo tiver dreno

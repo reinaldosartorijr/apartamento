@@ -63,13 +63,19 @@ export const OFFICE_ITEMS: Item[] = [
   plan('armario-aereo', 6.752, 0.55, 90, { w: 1.05, h: 0.71, y: 1.75, color: '#f1efea', name: 'Armário aéreo do escritório' }),
   // Canto alemão entre as paredes do banho e da entrada, no lugar da escrivaninha; a mesa avança um pouco sobre os assentos.
   plan('canto-alemao', 3.343, 3.398, 180), plan('mesa-redonda', 3.205, 3.21, 0, { color: '#b9854f', name: 'Mesa do canto alemão' }),
-  // Mesa de 1,20 m encostada à esquerda: a cadeira fica ao lado da cama, com piso livre atrás para trabalhar em pé.
-  plan('mesa-elevatoria', 7.185, 0.37, 0), plan('cadeira-gamer', 7.185, 1.04, 180),
-  plan('monitor-braco', 7.185, 0.13, 0, { y: 0.75 }), plan('notebook', 7.58, 0.4, 0, { y: 0.75 }),
-  // Gabinete no piso ao lado da mesa: não sobe com ela e fica longe da entrada de ar do aparelho.
-  plan('gabinete-gamer', 7.93, 0.3, 0),
+  // Mesa a 15 cm do ar portátil, a pedido do dono. A cadeira fica diante da cama, sem recuo: sai-se pela esquerda.
+  plan('mesa-elevatoria', 7.745, 0.37, 0), plan('cadeira-gamer', 7.745, 0.84, 180),
+  plan('monitor-braco', 7.745, 0.13, 0, { y: 0.75 }), plan('notebook', 8.14, 0.42, 0, { y: 0.75 }),
+  // Gabinete no piso, embaixo da mesa e junto do pé esquerdo: não sobe com ela, fica longe do aparelho e perto da descida das tomadas altas.
+  plan('gabinete-gamer', 7.41, 0.28, 0),
   // Continua o armário aéreo até a passagem.
   plan('armario-aereo', 6.752, 1.4275, 90, { w: 0.7, h: 0.71, y: 1.75, color: '#f1efea', name: 'Armário aéreo da passagem' }),
+  // Parede da TV, embaixo dos aéreos: portas do piso ao alto na passagem; junto da janela, armário baixo de correr
+  // (a mesa fica a 22 cm) e, sobre ele, um com portas que abrem acima do tampo.
+  // As tomadas altas (z 1,26) ficam atrás do trecho da passagem: o cabo desce por dentro dele, passa pelo armário baixo e sai no rodapé, junto da mesa.
+  plan('armario-portas', 6.752, 1.2525, 90, { name: 'Armário da parede da TV' }),
+  plan('armario-aereo', 6.752, 0.375, 90, { w: 0.7, h: 0.895, y: 0.85, color: '#f1efea', name: 'Armário sobre o de correr' }),
+  plan('armario-correr', 6.752, 0.375, 90, { name: 'Armário baixo ao lado da mesa' }),
   // Ar portátil no canto direito, ao lado da janela, com 12 cm atrás para o duto e a entrada de ar.
   plan('ar-portatil', 8.708, 0.3, 0), plan('duto-janela-direita', 8.464, 0.1525, 0, { w: 0.668, d: 0.295 }),
   // Dormitório 2: armários e mesa em linha na parede esquerda, cama na direita e ar portátil sob a janela.

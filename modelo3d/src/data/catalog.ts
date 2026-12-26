@@ -101,6 +101,8 @@ export const CATALOG = {
   'beliche': t('Beliche de solteiro', 'Quarto', 0.92, 1.98, 1.6, '#c8975f'),
   // Deitado como o box: a frente (+z) é a lateral por onde se sobe e onde ficam os gavetões.
   'beliche-gavetas': t('Beliche de solteiro com gavetões', 'Quarto', 1.98, 0.92, 1.7, '#c8975f'),
+  'armario-portas': t('Armário de portas com prateleiras', 'Quarto', 1.05, 0.35, 1.745, '#f1efea'),
+  'armario-correr': t('Armário baixo de correr', 'Quarto', 0.7, 0.35, 0.845, '#f1efea'),
   'armario-ponte': t('Armário em ponte sobre a cama', 'Quarto', 1.38, 0.35, 0.76, '#f1efea', 'parede', { y: 1.7 }),
 
   'vaso-sanitario': t('Vaso sanitário', 'Banho', 0.37, 0.62, 0.78, '#f6f6f4'),

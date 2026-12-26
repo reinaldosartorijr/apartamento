@@ -152,19 +152,44 @@ describe('móveis atuais', () => {
     expect(count('cadeira')).toBe(0);
     for (const t of ['mesa-elevatoria', 'gabinete-gamer', 'monitor-braco', 'notebook', 'cadeira-gamer'] as const) expect(count(t), t).toBe(1);
   });
-  it('quarto e escritório: janela livre de armários e cadeira ao lado da cama, com piso livre atrás', () => {
-    const { o } = DOORS.find((d) => d.o.id === 'janela-dorm1')!, by = (t: string) => officeIn('dorm1').find((i) => i.type === t)!, desk = by('mesa-elevatoria'), bed = by('cama-bau'), chair = by('cadeira-gamer'), closet = by('roupeiro-planejado');
+  it('quarto e escritório: janela livre de armários e cadeira no centro da mesa, entre ela e a cama', () => {
+    const { o } = DOORS.find((d) => d.o.id === 'janela-dorm1')!, by = (t: string) => officeIn('dorm1').find((i) => i.type === t)!, desk = by('mesa-elevatoria'), bed = by('cama-bau'), chair = by('cadeira-gamer');
     expect(desk.y + desk.h).toBeLessThan(o.y0);
     const high = officeIn('dorm1').filter((i) => roomAt(i.x, i.z)?.id === 'dorm1' && i.h > 0.5 && i.y + i.h > o.y0 && i.z < 0.6 && typeOf(i.type).mount === 'parede');
     for (const i of high) expect(i.x + i.d / 2).toBeLessThan(o.a);
-    expect(chair.x).toBeCloseTo(desk.x); expect(chair.x + chair.w / 2).toBeLessThan(bed.x - bed.w / 2);
-    expect(closet.z - closet.d / 2 - (chair.z + chair.d / 2)).toBeGreaterThan(1); expect(bed.z - bed.d / 2 - (desk.z + desk.d / 2)).toBeGreaterThan(0.45);
+    // Com a mesa junto do ar portátil, a cadeira fica diante da cama: cabe, mas sem recuo.
+    expect(chair.x).toBeCloseTo(desk.x); expect(chair.z + chair.d / 2).toBeLessThan(bed.z - bed.d / 2);
+    expect(bed.z - bed.d / 2 - (desk.z + desk.d / 2)).toBeGreaterThan(0.45);
   });
   it('quarto e escritório: armários aéreos seguidos na parede esquerda, da janela até a passagem', () => {
-    const wall = WALLS.find((w) => w.id === 'dorm2-dorm1')!, row = officeIn('dorm1').filter((i) => i.type === 'armario-aereo' && roomAt(i.x, i.z)?.id === 'dorm1').sort((a, b) => a.z - b.z);
+    const wall = WALLS.find((w) => w.id === 'dorm2-dorm1')!, row = officeIn('dorm1').filter((i) => i.type === 'armario-aereo' && i.y >= 1.75).sort((a, b) => a.z - b.z);
     expect(row).toHaveLength(2); const [a, b] = row, gap = b.z - b.w / 2 - (a.z + a.w / 2);
     expect(gap).toBeGreaterThanOrEqual(0); expect(gap).toBeLessThan(0.01); expect(b.z + b.w / 2).toBeLessThan(wall.z1); expect(wall.z1 - (b.z + b.w / 2)).toBeLessThan(0.03);
     expect([b.x, b.y, b.d, b.h, b.color]).toEqual([a.x, a.y, a.d, a.h, a.color]);
+  });
+  it('quarto e escritório: a parede da TV tem armários do piso ao alto, e a passagem até a mesa continua livre', () => {
+    const own = officeIn('dorm1'), row = own.filter((i) => i.type === 'armario-aereo'), base = own.find((i) => i.type === 'armario-portas')!, hung = row.find((i) => i.y < 1.7)!, high = row.filter((i) => i.y >= 1.75), bed = own.find((i) => i.type === 'cama-bau')!;
+    for (const i of [base, hung]) { expect([i.x, i.d, i.color]).toEqual([high[0].x, high[0].d, high[0].color]); const gap = high[0].y - (i.y + i.h); expect(gap).toBeGreaterThanOrEqual(0); expect(gap).toBeLessThan(0.01); }
+    // Os dois módulos novos ocupam a mesma largura dos aéreos.
+    const span = (l: Item[]) => [Math.min(...l.map((i) => i.z - i.w / 2)), Math.max(...l.map((i) => i.z + i.w / 2))];
+    span([base, hung]).forEach((v, k) => expect(v).toBeCloseTo(span(high)[k])); expect(base.z - base.w / 2).toBeGreaterThanOrEqual(hung.z + hung.w / 2);
+    expect(bed.x - bed.w / 2 - (base.x + base.d / 2)).toBeGreaterThan(0.6);
+    // Embaixo do suspenso, armário até o piso com portas de correr: a mesa fica perto demais para portas de abrir.
+    const low = own.find((i) => i.type === 'armario-correr')!; expect([low.x, low.z, low.w, low.d, low.color, low.y]).toEqual([hung.x, hung.z, hung.w, hung.d, hung.color, 0]);
+    expect(hung.y - low.h).toBeGreaterThanOrEqual(0); expect(hung.y - low.h).toBeLessThan(0.01);
+    // As portas do módulo suspenso abrem por cima do tampo.
+    const desk = own.find((i) => i.type === 'mesa-elevatoria')!; expect(hung.y).toBeGreaterThan(desk.h);
+  });
+  it('quarto e escritório: mesa junto do ar portátil e cada um com a sua tomada', () => {
+    const by = (t: string) => officeIn('dorm1').find((i) => i.type === t)!, desk = by('mesa-elevatoria'), ac = by('ar-portatil'), pc = by('gabinete-gamer'), base = by('armario-portas'), right = desk.x + desk.w / 2;
+    const gap = ac.x - ac.w / 2 - right; expect(gap).toBeGreaterThanOrEqual(0.15); expect(gap).toBeLessThan(0.2);
+    // Tomada baixa da janela: só do aparelho, sem mesa nem gabinete na frente.
+    const low = POINTS.find((p) => p.kind === 'tomada10' && p.x === 8.62)!; expect(low.x).toBeGreaterThan(right + 0.1); expect(Math.abs(low.x - ac.x)).toBeLessThan(ac.w / 2); expect(ac.z - ac.d / 2).toBeGreaterThan(0.1);
+    // Tomadas altas da parede da TV: atrás do armário, com descida por dentro do módulo de piso até a mesa.
+    const high = POINTS.find((p) => p.kind === 'tomada10' && p.x === 6.575 && p.z === 1.26)!; expect(Math.abs(high.z - base.z)).toBeLessThan(base.w / 2 - 0.05);
+    // Gabinete embaixo da mesa, entre o pé esquerdo (15 cm da ponta) e as pernas de quem senta: longe do aparelho e perto da descida do cabo.
+    const chair = by('cadeira-gamer'); expect(pc.x - pc.w / 2 - (desk.x - desk.w / 2)).toBeGreaterThanOrEqual(0.15); expect(desk.x - (pc.x + pc.w / 2)).toBeGreaterThan(0.2);
+    expect(pc.h).toBeLessThan(0.58); expect(pc.z + pc.d / 2).toBeLessThan(chair.z - chair.d / 2); expect(base.z - base.w / 2 - pc.z).toBeLessThan(0.5);
   });
   it('quarto e escritório: a mesa tem as medidas da GenioDesk PRO e sobe até 1,29 m sem bater em nada', () => {
     const desk = OFFICE_ITEMS.find((i) => i.type === 'mesa-elevatoria')!, on = new Set(riders(desk, OFFICE_ITEMS).map((i) => i.id)); expect([desk.w, desk.d]).toEqual([1.2, 0.7]); expect(on.size).toBe(2);
