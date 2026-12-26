@@ -189,6 +189,31 @@ Antes de encomendar os móveis do dormitório 2:
 - [ ] Ar portátil: fica ao lado do travesseiro. Ver o ruído do aparelho antes de comprar
 - [ ] Beliche: grade na cama de cima e a idade mínima indicada pelo fabricante. A cama de cima fica ao lado da janela
 
+### Ideias prontas: ar portátil na sala e cozinha
+
+**Layout > Ideia pronta: ar na área de serviço** e **Ideia pronta: ar na porta do terraço** partem de "Quarto e escritório" e acrescentam um ar-condicionado portátil de 12.000 BTU/h, ligado das 11h às 23h. Nesse horário, a janela da cozinha e a porta do terraço ficam fechadas; no resto do dia, abertas. O aparelho aparece na posição de uso.
+
+- **Área de serviço:** no corredor, entre os balcões, com o duto por cima da lava e seca até a janela. Ligado, ele fecha a passagem até o tanque e a lava e seca. A fruteira sai, e o lugar dela serve para guardá-lo: ali o jato bateria na bancada de apoio.
+- **Porta do terraço:** no canto direito, um pouco virado para a sala. O rack e a TV andam 10 cm, a cortina direita sai, e sobram 45 cm entre o aparelho e a chaise. A vedação ocupa 20 cm da porta: a passagem cai de 80 para 60 cm.
+
+Simulação de 21 de dezembro, dia muito quente, média das 13h às 22h, com os aparelhos dos quartos ligados e as portas internas abertas:
+
+| Situação | Sofá | Mesa de jantar | Pia e cooktop | Acima do limite (sala / cozinha) |
+|---|---|---|---|---|
+| "Quarto e escritório", sem ar na sala | 31,1 °C | 30,3 °C | 31,7 °C | 11 h / 17,5 h |
+| **Ar na área de serviço** | 26,9 °C | 25,8 °C | 25,0 °C | 0 h / 0 h |
+| **Ar na porta do terraço** | 25,2 °C | 24,7 °C | 27,8 °C | 0 h / 0 h |
+
+A conta é vista de cima e não percebe bem o que barra o jato por ser mais alto que a saída de ar. Potência, vazão e horário ficam em `ar-portatil-12`, em `COOLERS`, em `src/data/climate.ts`.
+
+Antes de comprar:
+
+- [ ] **Gás:** não cobrir a veneziana fixa no alto da janela da área de serviço. A vedação do modelo para embaixo dela. Se o cooktop for a gás, evitar o jato sobre a chama
+- [ ] Pedir a um eletricista que avalie o circuito. Na área de serviço há uma tomada de 20 A na parede ao lado; no canto do terraço, a tomada é de 10 A, e um aparelho desses costuma puxar perto disso ou mais em 127 V
+- [ ] Conferir no manual a folga pedida em volta do aparelho: no modelo há 12 cm atrás na área de serviço e cerca de 7 cm no canto do terraço
+- [ ] Conferir o comprimento do duto, e se há vedação para porta de 2 m de altura (os kits comuns são para janela)
+- [ ] Ver com o condomínio se a vedação é aceita, e onde vai a água
+
 ## Móveis do quarto infantil
 
 No catálogo, em **Quarto**, com as medidas que você informou:

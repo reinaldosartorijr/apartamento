@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { typeOf, type TypeId } from '../data/catalog';
 import type { Item } from '../data/currentLayout';
-import { chaiseParts, cornerBenchParts, ductEnds } from '../editor/rules';
+import { DUCTS, chaiseParts, cornerBenchParts, ductEnds } from '../editor/rules';
 import type { Move, PartKind } from './parts';
 import { darkGlass, mat, shade, texMat, texPlane, textures } from './materials';
 
@@ -524,21 +524,21 @@ const B: Record<TypeId, Build> = {
   circulador: (k, { w, d, h }, c) => { k.box(w * 0.7, 0.03, d * 0.7, mat(c)); for (const s of [-1, 1]) k.box(0.025, h * 0.55, 0.04, mat(c), s * w * 0.46, 0.02); fanHead(k, Math.min(w, h) / 2 - 0.02, h - Math.min(w, h) / 2 + 0.01, 0, c); },
   climatizador: (k, { w, d, h }, c) => { k.soft(w, h - 0.06, d, mat(c, 0.5), 0, 0.06, 0, 0.03); k.box(w * 0.8, h * 0.26, 0.01, mat('#50585d'), 0, h * 0.62, d / 2); for (let i = 0; i < 6; i++) k.box(w * 0.78, 0.008, 0.014, mat('#c8ced1'), 0, h * (0.65 + i * 0.038), d / 2 + 0.004); k.box(w * 0.5, 0.14, 0.008, mat('#9fc7d4', 0.2), 0, 0.14, d / 2); for (const s of [-1, 1]) k.ball(0.03, mat(DARK), s * w * 0.38, 0.03, 0); },
   desumidificador: (k, { w, d, h }, c) => { k.soft(w, h, d, mat(c, 0.5), 0, 0, 0, 0.03); for (let i = 0; i < 5; i++) k.box(w * 0.7, 0.01, 0.01, mat('#9aa2a6'), 0, h * (0.6 + i * 0.06), d / 2); k.box(w * 0.5, 0.08, 0.008, mat('#9fc7d4', 0.2), 0, 0.08, d / 2); },
-  'ar-portatil': (k, { w, d, h }, c) => {
-    const m = mat(c, 0.45), dark = mat('#50585d'); k.soft(w, h - 0.05, d, m, 0, 0.05, 0, 0.04);
-    // Saída de ar no alto da frente, visor em cima e bocal do duto atrás.
-    k.box(w * 0.8, h * 0.13, 0.01, dark, 0, h * 0.76, d / 2 - 0.002); for (let i = 0; i < 4; i++) k.box(w * 0.78, 0.008, 0.016, mat('#dfe4e6'), 0, h * (0.78 + i * 0.03), d / 2 + 0.002);
-    k.box(w * 0.34, 0.004, 0.06, mat(BLACK, 0.15), 0, h - 0.002, d * 0.22); k.box(w * 0.7, h * 0.3, 0.006, mat(shade(c, 0.93), 0.6), 0, h * 0.22, d / 2 - 0.001);
-    k.cyl(0.08, 0.03, dark, 0, h - 0.02, -d / 2 + 0.1); for (const a of [-1, 1]) for (const b of [-1, 1]) k.ball(0.026, mat(DARK), a * w * 0.38, 0.026, b * d * 0.34);
-  },
-  'duto-janela': (k, i, c) => duct(k, i, c, 1),
-  'duto-janela-direita': (k, i, c) => duct(k, i, c, -1),
+  'ar-portatil': portableAc, 'ar-portatil-12': portableAc,
+  'duto-janela': duct, 'duto-janela-direita': duct, 'duto-area-servico': duct, 'duto-porta-terraco': duct,
   'sob-medida': (k, { w, d, h }, c) => { k.soft(w, h, d, mat(c, 0.7), 0, 0, 0, 0.012); },
 };
 
+function portableAc(k: Kit, { w, d, h }: Item, c: string) {
+  const m = mat(c, 0.45), dark = mat('#50585d'); k.soft(w, h - 0.05, d, m, 0, 0.05, 0, 0.04);
+  // Saída de ar no alto da frente, visor em cima e bocal do duto atrás.
+  k.box(w * 0.8, h * 0.13, 0.01, dark, 0, h * 0.76, d / 2 - 0.002); for (let i = 0; i < 4; i++) k.box(w * 0.78, 0.008, 0.016, mat('#dfe4e6'), 0, h * (0.78 + i * 0.03), d / 2 + 0.002);
+  k.box(w * 0.34, 0.004, 0.06, mat(BLACK, 0.15), 0, h - 0.002, d * 0.22); k.box(w * 0.7, h * 0.3, 0.006, mat(shade(c, 0.93), 0.6), 0, h * 0.22, d / 2 - 0.001);
+  k.cyl(0.08, 0.03, dark, 0, h - 0.02, -d / 2 + 0.1); for (const a of [-1, 1]) for (const b of [-1, 1]) k.ball(0.026, mat(DARK), a * w * 0.38, 0.026, b * d * 0.34);
+}
 /** Duto sanfonado que sobe do aparelho e entra na vedação da janela, no fundo. Se o item é comprido, corre rente ao lado do aparelho. */
-function duct(k: Kit, { w, d, h }: { w: number; d: number; h: number }, c: string, side: 1 | -1) {
-  const { r, strip, panel, start: [sx, sy, sz], hole: [ex, ey, ez] } = ductEnds(w, d, h, side), m = mat(c, 0.6), v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), dx = ex - sx, rise = v(sx, sy + (ey - sy) * 0.6, sz);
+function duct(k: Kit, { type, w, d, h }: Item, c: string) {
+  const { r, strip, panel, start: [sx, sy, sz], hole: [ex, ey, ez] } = ductEnds(w, d, h, DUCTS[type]), m = mat(c, 0.6), v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), dx = ex - sx, rise = v(sx, sy + (ey - sy) * 0.6, sz);
   const way = d > 0.8 ? [v(sx, ey, sz - d * 0.22), v(sx, ey, ez + d * 0.25), v(sx + dx * 0.6, ey, ez + 0.16)] : [v(sx + dx * 0.22, ey - 0.03, sz), v(sx + dx * 0.7, ey, sz - (sz - ez) * 0.25)];
   const path = new THREE.CatmullRomCurve3([v(sx, sy, sz), rise, ...way, v(ex, ey, ez)], false, 'catmullrom', 0.5);
   k.add(new THREE.TubeGeometry(path, 72, r * 0.9, 16), m, 0, 0, 0);

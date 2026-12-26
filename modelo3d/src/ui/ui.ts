@@ -2,7 +2,7 @@
 import { ROOMS, roomAt } from '../data/apartment';
 import { CATALOG, CATEGORIES, typeOf, type TypeId } from '../data/catalog';
 import type { Item } from '../data/currentLayout';
-import { COOL_ITEMS, COOL_SCENARIO, OFFICE_ITEMS, OFFICE_SCENARIO, type ScenarioPlan } from '../data/ideas';
+import { COOL_ITEMS, COOL_SCENARIO, OFFICE_ITEMS, OFFICE_SCENARIO, SERVICE_AC_ITEMS, SOCIAL_AC_SCENARIO, TERRACE_AC_ITEMS, type ScenarioPlan } from '../data/ideas';
 import { SITE } from '../data/site';
 import { warnings } from '../editor/rules';
 import { BASE } from '../editor/store';
@@ -40,12 +40,15 @@ export function mountUI(root: HTMLElement, app: App) {
     const n = S.addIdea(name, items); app.applyScenario(plan); if (!app.comfort.on) app.comfort.toggle(true); tab(2); refresh(); menu.open = false;
     say(`Layout "${n}" criado e cenário trocado: ${what}. Volte em Conforto > Restaurar cenário padrão.`);
   };
+  const SOCIAL = 'janela da cozinha e porta do terraço fechadas das 11h às 23h, persianas descidas das 5h às 9h';
   const menu = h('details', { class: 'menu' }, h('summary', {}, 'Layout'), h('div', { class: 'pop' },
     btn('Exportar arquivo', save), btn('Importar arquivo', () => file.click()),
     btn('Restaurar móveis originais', () => { S.restore(); say('Móveis e paredes originais de volta. Use Desfazer para voltar atrás.'); }, { title: 'Também devolve as paredes ao acabamento original' }),
     btn('Voltar paredes ao original', () => { S.resetWalls(); say('Paredes originais de volta. Use Desfazer para voltar atrás.'); }),
     btn('Ideia pronta: mais fresco', () => useIdea('Mais fresco', COOL_ITEMS, COOL_SCENARIO, 'janelas das 20h às 10h, persianas das 5h às 18h'), { title: 'Ventiladores de teto, climatizadores e blackout, mais o plano de janelas e persianas que deixou a casa mais fresca na simulação' }),
     btn('Ideia pronta: quarto e escritório', () => useIdea('Quarto e escritório', OFFICE_ITEMS, OFFICE_SCENARIO, 'janelas abertas, persianas descidas das 5h às 9h'), { title: 'Dormitório 1 para o casal dormir e uma pessoa trabalhar, dormitório 2 para uma criança pequena, canto alemão no jantar e um ar-condicionado portátil em cada quarto' }),
+    btn('Ideia pronta: ar na área de serviço', () => useIdea('Ar na área de serviço', SERVICE_AC_ITEMS, SOCIAL_AC_SCENARIO, SOCIAL), { title: 'Quarto e escritório, mais um ar portátil de 12.000 BTU/h junto à janela da área de serviço: esfria a cozinha e o jantar' }),
+    btn('Ideia pronta: ar na porta do terraço', () => useIdea('Ar na porta do terraço', TERRACE_AC_ITEMS, SOCIAL_AC_SCENARIO, SOCIAL), { title: 'Quarto e escritório, mais um ar portátil de 12.000 BTU/h no canto da porta do terraço: esfria mais o sofá' }),
   ));
   let armed = 0;
   const del = btn('Excluir este layout', () => {

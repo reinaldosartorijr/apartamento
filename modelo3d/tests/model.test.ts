@@ -346,7 +346,7 @@ describe('editor', () => {
     expect(snap(make('tv'), 3, 1, [rack]).y).toBeCloseTo(0.5);
   });
   it('o único ar-condicionado é o portátil, e não há película nem persiana externa', () => {
-    const labels = Object.values(CATALOG).map((t) => t.label.toLowerCase()).filter((l) => l !== 'ar-condicionado portátil').join('|');
+    const labels = Object.values(CATALOG).map((t) => t.label.toLowerCase()).filter((l) => !/^ar-condicionado portátil( de [\d.]+ btu\/h)?$/.test(l)).join('|');
     expect(labels).not.toMatch(/condicionado|split|película|externa/);
   });
   it('ideia aberta de novo ganha "(2)" e não mexe no layout que já existe', () => {

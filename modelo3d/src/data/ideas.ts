@@ -100,3 +100,23 @@ export const OFFICE_SCENARIO: ScenarioPlan = {
   openings: eachOpening(() => ({ plan: 'abertas', gap: 'total', from: 18, to: 9 })),
   shutters: 'horario', shutFrom: 5, shutTo: 9, drop: 'total', fans: true, exhaust: false,
 };
+
+/**
+ * Duas ideias prontas a partir de "Quarto e escritório", para comparar onde pôr um ar portátil de 12.000 BTU/h na sala e cozinha.
+ * O aparelho é mostrado na posição de uso; tem rodízios e sai do caminho quando desligado.
+ */
+const service = maker('servico'), terrace = maker('terraco');
+/** Área de serviço: esfria a cozinha e o jantar. Fica no corredor, entre os balcões, porque no lugar da fruteira o jato bateria na bancada de apoio; esse lugar serve para guardá-lo. */
+export const SERVICE_AC_ITEMS: Item[] = [
+  ...OFFICE_ITEMS.filter((i) => i.type !== 'fruteira'),
+  service('ar-portatil-12', 0.97, 0.92, 0, { name: 'Ar portátil da cozinha' }), service('duto-area-servico', 1.09, 0.4625, 0),
+];
+/** Porta do terraço: esfria mais o sofá. Fica no canto direito, virado para o comprimento da sala; o rack e a TV andam 10 cm e a cortina direita sai, porque o duto passa ali. */
+export const TERRACE_AC_ITEMS: Item[] = [
+  ...OFFICE_ITEMS.filter((i) => i.name !== 'Cortina direita').map((i) => (i.type === 'rack' || i.type === 'tv' ? { ...i, z: i.z + 0.1 } : i)),
+  terrace('ar-portatil-12', 3.74, 0.25, -12, { name: 'Ar portátil da sala' }), terrace('duto-porta-terraco', 3.646, 0.1285, 0),
+];
+/** Igual ao de "Quarto e escritório", mas com a janela da cozinha e a porta do terraço fechadas das 11h às 23h, enquanto o aparelho funciona. */
+export const SOCIAL_AC_SCENARIO: ScenarioPlan = {
+  ...OFFICE_SCENARIO, openings: { ...OFFICE_SCENARIO.openings, ...Object.fromEntries((['cozinha', 'terraco'] as const).map((g) => [g, { plan: 'horario', gap: 'total', from: 23, to: 11 }])) },
+};
