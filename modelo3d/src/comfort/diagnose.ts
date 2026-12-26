@@ -1,7 +1,7 @@
 /** Lê os campos calculados e aponta bolsões de calor, gargalos e o que vale testar. */
 import { OPENING_GROUPS, ROOMS, WALLS, roomAt, slidingPassage, type OpeningGroup } from '../data/apartment';
 import { typeOf } from '../data/catalog';
-import { AIR_BLOCK, HEAT, JETS, WINDOW_GAP, duty, eachOpening } from '../data/climate';
+import { AIR_BLOCK, COOLERS, HEAT, JETS, WINDOW_GAP, duty, eachOpening } from '../data/climate';
 import type { Item } from '../data/currentLayout';
 import { DOORS } from '../editor/rules';
 import { fmtHour } from '../sun/sun';
@@ -67,9 +67,9 @@ function pocketFindings(a: Base): Finding[] {
     const total = (f: (s: Step) => Float32Array) => recent.reduce((t, q) => t + p.cells.reduce((w, c) => w + f(q)[c], 0), 0) / recent.length;
     const sun = total((q) => q.src.sunMass) + total((q) => q.src.sunAir), gear = total((q) => q.src.gear);
     const devices = [...new Set(items.flatMap((i) => (HEAT[i.type] ?? []).filter((h) => h.watts > 0 && recent.some((q) => duty(h, q.hour, 0.25) > 0)).filter(() => around(a.grid, i).some((c) => zone.has(c))).map((h) => h.what)))];
-    const fan = items.find((i) => (JETS[i.type] || typeOf(i.type).ceilingFan) && roomAt(i.x, i.z) === r), glass = GLAZED.find((q) => q.room === r.id), lower = glass?.o.shutter ? lowerTip(sunniest(a, glass.o.id).shutters) : null;
+    const fan = items.find((i) => ((JETS[i.type] && !COOLERS[i.type]) || typeOf(i.type).ceilingFan) && roomAt(i.x, i.z) === r), chilled = items.some((i) => COOLERS[i.type] && roomAt(i.x, i.z) === r), glass = GLAZED.find((q) => q.room === r.id), lower = glass?.o.shutter ? lowerTip(sunniest(a, glass.o.id).shutters) : null;
     let cause: string, tip: string;
-    const air = fan && !scenario.fans ? 'Ligue o ventilador deste cômodo.' : fan ? `O ar do ${nameOf(fan).toLowerCase()} não chega aqui: teste outro ângulo ou lugar.` : r.id === 'banho' ? (scenario.exhaust ? 'Deixe a porta aberta para o exaustor puxar ar da casa.' : 'Deixe a porta aberta e ligue o exaustor durante e depois do banho.') : 'Teste um circulador ou ventilador de teto neste cômodo.';
+    const air = fan && !scenario.fans ? 'Ligue o ventilador deste cômodo.' : fan ? `O ar do ${nameOf(fan).toLowerCase()} não chega aqui: teste outro ângulo ou lugar.` : r.id === 'banho' ? (scenario.exhaust ? 'Deixe a porta aberta para o exaustor puxar ar da casa.' : 'Deixe a porta aberta e ligue o exaustor durante e depois do banho.') : chilled ? 'O ar frio não chega aqui: teste outro ângulo para o aparelho.' : 'Teste um circulador ou ventilador de teto neste cômodo.';
     if (sun > gear && sun > 15) {
       cause = 'Sol que entra pelo vidro e aquece piso e móveis, com pouco ar para levar o calor embora.';
       tip = lower ? `${lower} nas horas de sol.` : `Proteja o vidro por dentro nas horas de sol. ${air}`;
@@ -120,7 +120,8 @@ function fanFindings(a: Base): Finding[] {
     const target = spots.length ? spots.reduce((p, q) => (jetSpeed(i, q.x, q.z, best) > jetSpeed(i, p.x, p.z, best) ? q : p)) : null;
     const aim = target && turn ? `Aponte para ${nameOf(target).toLowerCase()}: giro de ${Math.abs(turn)}° no sentido ${turn > 0 ? 'anti-horário' : 'horário'}, visto de cima.` : 'Afaste o ventilador do obstáculo ou vire para o centro do cômodo.';
     if (free < 1.2) out.push({ ...base, id: `jato-${i.id}`, level: 2, title: `${nameOf(i)} sopra contra obstáculo`, cause: `Há só ${n1(free)} m livres à frente, e o jato se desfaz antes de alcançar o cômodo.`, tip: aim });
-    else if (target && turn && now < 0.25 && gain > now + 0.15) out.push({ ...base, id: `alvo-${i.id}`, level: 2, title: `${nameOf(i)} não sopra em ninguém`, cause: `O jato passa longe de ${nameOf(target).toLowerCase()}. Ventilador não esfria o ar: só alivia quem está no caminho do vento.`, tip: aim });
+    // O ar portátil esfria o cômodo mesmo sem soprar em alguém.
+    else if (!COOLERS[i.type] && target && turn && now < 0.25 && gain > now + 0.15) out.push({ ...base, id: `alvo-${i.id}`, level: 2, title: `${nameOf(i)} não sopra em ninguém`, cause: `O jato passa longe de ${nameOf(target).toLowerCase()}. Ventilador não esfria o ar: só alivia quem está no caminho do vento.`, tip: aim });
   }
   return out;
 }

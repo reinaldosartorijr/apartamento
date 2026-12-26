@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 The owner's real apartment: reference material plus a 3D model used to try out furniture and thermal-comfort changes. All code is in `modelo3d/`; there is no package at the root.
 
-- `modelo3d/`: the app. Its own CLAUDE.md, imported below, has the architecture, conventions and owner constraints. Those constraints (no air conditioning, window film or external blinds, walls not editable) also apply to advice given in conversation, not only to code.
+- `modelo3d/`: the app. Its own CLAUDE.md, imported below, has the architecture, conventions and owner constraints. Those constraints (no air conditioning except the portable unit the owner asked for, no window film or external blinds, walls not editable) also apply to advice given in conversation, not only to code.
 - `Planta/`: the source floor plan (PDF), which is the reference for every wall, room, electrical and plumbing position. The video beside it is git-ignored and may be missing.
 - `.claude/launch.json`: preview config `apartamento-3d`, which starts the dev server from the root on port 5199.
 

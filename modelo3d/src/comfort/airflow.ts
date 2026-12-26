@@ -80,12 +80,14 @@ export function windFlow(g: Grid, s: Scenario): Flow {
 }
 
 const BATH = ROOMS.findIndex((r) => r.id === 'banho');
-/** O exaustor tira ar do banho e a reposição entra pelas aberturas da casa, conforme a facilidade de cada uma. */
-export function exhaustFlow(g: Grid, on: boolean): Flow {
-  const f = empty(), e = POINTS.find((p) => p.kind === 'exaustor')!, at = cellAt(e.x, e.z);
-  if (!on || at < 0 || !g.air[at] || !g.vents.length) return f;
-  const { kx, kz } = conduct(g), sink = new Float64Array(N), b = new Float64Array(N), p = new Float64Array(N), Q = EXHAUST / 3600;
-  b[at] = -Q;
+/** Ponto que joga ar da casa para fora: célula e vazão (m³/s). */
+export interface Drain { cell: number; q: number }
+/** O exaustor do banho e o duto do ar portátil tiram ar da casa, e a reposição entra pelas aberturas, conforme a facilidade de cada uma. */
+export function exhaustFlow(g: Grid, on: boolean, ducts: Drain[] = []): Flow {
+  const f = empty(), e = POINTS.find((p) => p.kind === 'exaustor')!, drains = [...(on ? [{ cell: cellAt(e.x, e.z), q: EXHAUST / 3600 }] : []), ...ducts].filter((d) => d.cell >= 0 && g.air[d.cell]);
+  if (!drains.length || !g.vents.length) return f;
+  const { kx, kz } = conduct(g), sink = new Float64Array(N), b = new Float64Array(N), p = new Float64Array(N);
+  for (const d of drains) b[d.cell] -= d.q;
   for (let pass = 0; pass < 5; pass++) {
     sink.fill(0);
     for (const v of g.vents) v.cells.forEach((c, i) => { sink[c] += CD * v.areas[i] * (v.hall ? 0.2 : 1) * Math.sqrt(2 / (RHO * Math.max(1e-4, Math.abs(p[c])))); });

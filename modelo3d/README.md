@@ -121,6 +121,51 @@ Antes de encomendar os móveis:
 - [ ] Combinar com o marceneiro as duas tomadas baixas que ficam atrás do canto alemão: recorte no banco ou tomada nova acima do encosto
 - [ ] Pensar no ruído e na luz dos servidores à noite, a menos de 2 m da cama
 
+### Ideia pronta: quarto e escritório 2
+
+**Layout > Ideia pronta: quarto e escritório 2** cria o layout "Quarto e escritório 2" (o "Atual" não muda). É a ideia anterior com escritório para uma pessoa, mesa que sobe e desce, ar-condicionado portátil e sem ventiladores. Também liga o Conforto e deixa as persianas dos quartos descidas das 5h às 9h. O dormitório 1 vira quarto de casal e escritório para uma pessoa:
+
+- saem o guarda-roupa, os criados-mudos, a TV e o ventilador de coluna;
+- mesa com regulagem de altura elétrica sob a janela, encostada à esquerda, com as medidas da GenioDesk PRO: tampo de 120 × 70 cm, altura de 66 a 129 cm;
+- um computador, um monitor em braço, um notebook e uma cadeira; o gabinete fica no piso, ao lado da mesa;
+- cama com baú encostada à direita, com prateleira na cabeceira e armários em ponte por cima;
+- roupeiro até o teto (96 × 55 × 246 cm) ao lado da cama, com maleiro e nicho lateral na altura do travesseiro;
+- armários aéreos por toda a parede esquerda, da janela até a passagem (105 + 70 cm de largura, 35 de profundidade, 71 de altura), a 175 cm do piso;
+- ar-condicionado portátil de 9.000 BTU/h no canto direito, com duto curto até uma vedação na borda da janela, e nenhum ventilador;
+- canto alemão no lugar da escrivaninha: banco em L com baú (140 × 130 cm) e mesa redonda de pé central (90 cm de diâmetro), para 3 ou 4 pessoas. Clique no banco para trocar a cor da madeira e a da almofada.
+
+A cadeira fica ao lado da cama, com mais de 1 m de piso livre atrás. É o que torna o tampo de 120 cm o melhor tamanho aqui: com 140 cm ou mais, sentar no centro da mesa já põe a cadeira diante da cama. Entre a mesa e a cama sobram 46 cm, só para passar até a janela e o aparelho.
+
+Para ver a mesa em pé, clique nela e mude **Altura** (por exemplo, para 110 cm): o monitor e o notebook sobem junto. Testei de 66 a 129 cm e nada bate no armário aéreo.
+
+O calor vem quase todo do computador gamer. Simulação do dormitório 1 em 21 de dezembro, dia típico, com um gabinete a 400 W das 9h às 18h e 100 W no resto do tempo, como servidor:
+
+| Situação | Média 9h às 18h | Pico | Acima do limite |
+|---|---|---|---|
+| Como está hoje | 27,9 °C | 28,3 °C | 0 h |
+| Ideia sem ar portátil nem persiana | 31,3 °C | 32,2 °C | 24 h |
+| Ideia sem ar portátil, com persiana | 30,7 °C | 31,7 °C | 23,5 h |
+| Ar portátil só das 9h às 18h | 25,7 °C | 27,2 °C | 0 h |
+| **Ideia completa** (ar o dia todo, termostato em 24 °C) | 25,1 °C | 25,3 °C | 0 h |
+| Completa, com a janela e a porta do quarto fechadas | 24,9 °C | 25,2 °C | 0 h |
+
+A temperatura da tabela é a sentida, média entre o ar e as paredes, por isso fica acima dos 24 °C do termostato. Num dia muito quente, a média das 9h às 18h cai de 35,5 °C (sem o ar portátil) para 26,3 °C. Com um computador só, ligar o aparelho apenas no expediente já basta num dia típico; à noite o quarto fica perto de 27 °C.
+
+O aparelho fica no canto direito, com 12 cm livres atrás e uma tomada baixa ao lado; o duto sobe até a borda da janela. Potência, vazão e horário são estimados e ficam em `COOLERS`, em `src/data/climate.ts`. A conta não inclui o ruído nem o consumo de energia. Para testar outra potência, mude `gabinete-gamer` em `src/data/climate.ts`.
+
+Antes de encomendar os móveis desta ideia:
+
+- [ ] Medir o quarto, o peitoril da janela e o colchão
+- [ ] Medir na tomada o consumo do computador
+- [ ] Mesa: deixar folga nos cabos do gabinete, que fica no piso, para os 63 cm que o tampo sobe, e conferir se ela não bate no trinco ou no puxador da janela
+- [ ] Pedir a um eletricista que avalie o circuito: as tomadas do quarto na planta são de 10 A
+- [ ] Combinar com o marceneiro as duas tomadas altas da parede esquerda, a 126 cm da janela: elas ficam atrás do armário aéreo da passagem. Peça um recorte no fundo e um furo na base, para o cabo descer até a mesa
+- [ ] Combinar com o marceneiro as duas tomadas baixas que ficam atrás do canto alemão: recorte no banco ou tomada nova acima do encosto
+- [ ] Ar portátil: confirmar o comprimento do duto. No modelo ele percorre cerca de 1,1 m, e muitos aparelhos trazem 1,5 m
+- [ ] Ar portátil: usar só para ele a tomada baixa do canto direito, sem o computador. Um de 9.000 BTU/h consome perto de 1 kW (8 A em 127 V), e o computador, mais 3 A. Inclua isso na avaliação do eletricista
+- [ ] Ar portátil: ver com o condomínio se a vedação na janela é aceita, e onde vai a água, se o modelo tiver dreno
+- [ ] Pensar no ruído e na luz do servidor à noite, a menos de 2 m da cama
+
 ## Móveis do quarto infantil
 
 No catálogo, em **Quarto**, com as medidas que você informou:
