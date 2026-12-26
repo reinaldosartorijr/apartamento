@@ -2,7 +2,7 @@
 import { ROOMS, roomAt } from '../data/apartment';
 import { CATALOG, CATEGORIES, typeOf, type TypeId } from '../data/catalog';
 import type { Item } from '../data/currentLayout';
-import { COOL_ITEMS, COOL_SCENARIO, OFFICE2_ITEMS, OFFICE_ITEMS, OFFICE_SCENARIO, type ScenarioPlan } from '../data/ideas';
+import { COOL_ITEMS, COOL_SCENARIO, OFFICE_ITEMS, OFFICE_SCENARIO, type ScenarioPlan } from '../data/ideas';
 import { SITE } from '../data/site';
 import { warnings } from '../editor/rules';
 import { BASE } from '../editor/store';
@@ -45,8 +45,7 @@ export function mountUI(root: HTMLElement, app: App) {
     btn('Restaurar móveis originais', () => { S.restore(); say('Móveis e paredes originais de volta. Use Desfazer para voltar atrás.'); }, { title: 'Também devolve as paredes ao acabamento original' }),
     btn('Voltar paredes ao original', () => { S.resetWalls(); say('Paredes originais de volta. Use Desfazer para voltar atrás.'); }),
     btn('Ideia pronta: mais fresco', () => useIdea('Mais fresco', COOL_ITEMS, COOL_SCENARIO, 'janelas das 20h às 10h, persianas das 5h às 18h'), { title: 'Ventiladores de teto, climatizadores e blackout, mais o plano de janelas e persianas que deixou a casa mais fresca na simulação' }),
-    btn('Ideia pronta: quarto e escritório', () => useIdea('Quarto e escritório', OFFICE_ITEMS, OFFICE_SCENARIO, 'janelas abertas, persianas descidas das 5h às 9h'), { title: 'Dormitório 1 com planejados para o casal dormir e trabalhar, e canto alemão no lugar da escrivaninha' }),
-    btn('Ideia pronta: quarto e escritório 2', () => useIdea('Quarto e escritório 2', OFFICE2_ITEMS, OFFICE_SCENARIO, 'janelas abertas, persianas descidas das 5h às 9h'), { title: 'Como a anterior, com escritório para uma pessoa, mesa de altura regulável, ar-condicionado portátil e sem ventiladores' }),
+    btn('Ideia pronta: quarto e escritório', () => useIdea('Quarto e escritório', OFFICE_ITEMS, OFFICE_SCENARIO, 'janelas abertas, persianas descidas das 5h às 9h'), { title: 'Dormitório 1 para o casal dormir e uma pessoa trabalhar, dormitório 2 para uma criança pequena, canto alemão no jantar e um ar-condicionado portátil em cada quarto' }),
   ));
   let armed = 0;
   const del = btn('Excluir este layout', () => {

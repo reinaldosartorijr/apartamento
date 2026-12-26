@@ -47,52 +47,49 @@ export const COOL_SCENARIO: ScenarioPlan = {
 };
 
 /**
- * Ideia pronta "Quarto e escritório": dormitório 1 com móveis planejados para o casal dormir e trabalhar.
- * A bancada fica sob a janela e a cama no fundo; o roupeiro e a ponte vão até perto do teto.
- * No jantar, a escrivaninha dá lugar a um canto alemão. O resto da casa fica como está.
+ * Ideia pronta "Quarto e escritório", a oficial. Dormitório 1 para o casal dormir e uma pessoa trabalhar; dormitório 2 para
+ * uma criança pequena; no jantar, um canto alemão no lugar da escrivaninha. Um ar-condicionado portátil em cada quarto e nenhum ventilador.
+ * O resto da casa fica como está. As versões anteriores foram retiradas a pedido do dono.
  */
 const plan = maker('escritorio');
-const OLD_DESK = new Set<TypeId>(['escrivaninha', 'monitor', 'cadeira-gamer']);
+const OLD_DESK = new Set<TypeId>(['escrivaninha', 'monitor', 'cadeira-gamer']), REDONE = new Set(['dorm1', 'dorm2']);
 export const OFFICE_ITEMS: Item[] = [
-  ...CURRENT_ITEMS.filter((i) => roomAt(i.x, i.z)?.id !== 'dorm1' && !OLD_DESK.has(i.type)),
+  ...CURRENT_ITEMS.filter((i) => !REDONE.has(roomAt(i.x, i.z)?.id ?? '') && !OLD_DESK.has(i.type)),
+  // Dormitório 1: cama no fundo; o roupeiro e a ponte vão até perto do teto.
   plan('cama-bau', 8.233, 2.138, 180),
   plan('roupeiro-planejado', 7.057, 2.823, 180),
   plan('armario-ponte', 8.233, 2.923, 180),
   plan('prateleira', 8.233, 3.038, 180, { w: 1.38, d: 0.12, y: 1.2, name: 'Prateleira da cabeceira' }),
-  plan('bancada-dupla', 7.75, 0.277, 0),
-  // Gabinetes no nicho central; monitores nas pontas, para deixar a janela livre.
-  plan('gabinete-gamer', 7.62, 0.28, 0, { y: 0.08, name: 'Gabinete gamer da esquerda' }), plan('gabinete-gamer', 7.88, 0.28, 0, { y: 0.08, name: 'Gabinete gamer da direita' }),
-  plan('monitor-braco', 6.9, 0.13, 0, { y: 0.75, name: 'Monitor da esquerda' }), plan('monitor-braco', 8.6, 0.13, 0, { y: 0.75, name: 'Monitor da direita' }),
-  plan('notebook', 7.42, 0.3, 0, { y: 0.75, name: 'Notebook da esquerda' }), plan('notebook', 8.08, 0.3, 0, { y: 0.75, name: 'Notebook da direita' }),
-  plan('cadeira-gamer', 7.02, 0.87, 180, { name: 'Cadeira da esquerda' }), plan('cadeira-gamer', 8.48, 0.87, 180, { name: 'Cadeira da direita' }),
   plan('armario-aereo', 6.752, 0.55, 90, { w: 1.05, h: 0.71, y: 1.75, color: '#f1efea', name: 'Armário aéreo do escritório' }),
-  // O compacto da circulação ajuda a trocar o ar do quarto pela porta aberta.
-  plan('ventilador-plafon', 7.75, 1.27, 0, { y: 2.3, name: 'Ventilador do dormitório 1' }), plan('ventilador-plafon', 4.84, 2.25, 0, { y: 2.3, name: 'Ventilador da circulação' }),
-  plan('ventilador-parede', 6.752, 1.42, 90), plan('climatizador', 6.81, 1.55, 165),
   // Canto alemão entre as paredes do banho e da entrada, no lugar da escrivaninha; a mesa avança um pouco sobre os assentos.
   plan('canto-alemao', 3.343, 3.398, 180), plan('mesa-redonda', 3.205, 3.21, 0, { color: '#b9854f', name: 'Mesa do canto alemão' }),
-];
-
-/**
- * Ideia pronta "Quarto e escritório 2": a anterior com escritório para uma pessoa, mesa que sobe e desce,
- * ar-condicionado portátil e sem ventiladores. Cama, roupeiro, ponte e canto alemão são os mesmos.
- */
-const plan2 = maker('escritorio2');
-const SWAPPED = new Set<TypeId>(['bancada-dupla', 'gabinete-gamer', 'monitor-braco', 'notebook', 'cadeira-gamer', 'ventilador-plafon', 'ventilador-parede', 'climatizador']);
-export const OFFICE2_ITEMS: Item[] = [
-  ...OFFICE_ITEMS.filter((i) => !SWAPPED.has(i.type)),
   // Mesa de 1,20 m encostada à esquerda: a cadeira fica ao lado da cama, com piso livre atrás para trabalhar em pé.
-  plan2('mesa-elevatoria', 7.185, 0.37, 0), plan2('cadeira-gamer', 7.185, 1.04, 180),
-  plan2('monitor-braco', 7.185, 0.13, 0, { y: 0.75 }), plan2('notebook', 7.58, 0.4, 0, { y: 0.75 }),
+  plan('mesa-elevatoria', 7.185, 0.37, 0), plan('cadeira-gamer', 7.185, 1.04, 180),
+  plan('monitor-braco', 7.185, 0.13, 0, { y: 0.75 }), plan('notebook', 7.58, 0.4, 0, { y: 0.75 }),
   // Gabinete no piso ao lado da mesa: não sobe com ela e fica longe da entrada de ar do aparelho.
-  plan2('gabinete-gamer', 7.93, 0.3, 0),
-  // Continua o armário aéreo até a passagem, onde ficava o ventilador de parede.
-  plan2('armario-aereo', 6.752, 1.4275, 90, { w: 0.7, h: 0.71, y: 1.75, color: '#f1efea', name: 'Armário aéreo da passagem' }),
+  plan('gabinete-gamer', 7.93, 0.3, 0),
+  // Continua o armário aéreo até a passagem.
+  plan('armario-aereo', 6.752, 1.4275, 90, { w: 0.7, h: 0.71, y: 1.75, color: '#f1efea', name: 'Armário aéreo da passagem' }),
   // Ar portátil no canto direito, ao lado da janela, com 12 cm atrás para o duto e a entrada de ar.
-  plan2('ar-portatil', 8.708, 0.3, 0), plan2('duto-janela-direita', 8.464, 0.1525, 0, { w: 0.668, d: 0.295 }),
+  plan('ar-portatil', 8.708, 0.3, 0), plan('duto-janela-direita', 8.464, 0.1525, 0, { w: 0.668, d: 0.295 }),
+  // Dormitório 2: armários e mesa em linha na parede esquerda, cama na direita e ar portátil sob a janela.
+  // Acima da cama não há nada pendurado, para um beliche caber depois.
+  // Cabeceira na parede da janela, a pedido do dono; com 90 cm, fica abaixo do peitoril.
+  plan('cama-solteiro', 5.973, 0.435, 0, { w: 0.92, d: 1.96 }),
+  // Mais raso junto da janela: portas e gavetas abrem sem bater no ar portátil.
+  plan('roupeiro-infantil', 4.412, -0.327, 90, { w: 0.44, d: 0.45, name: 'Roupeiro da janela' }),
+  plan('roupeiro-infantil', 4.462, 1.397, 90, { w: 0.6, name: 'Roupeiro da porta' }),
+  // Tampo a 53 cm, em trilhos: sobe até 75 cm conforme a criança cresce.
+  plan('escrivaninha', 4.437, 0.495, 90, { d: 0.5, h: 0.53, name: 'Mesa de estudo' }),
+  plan('cadeira-infantil', 4.8, 0.495, -90, { w: 0.32, d: 0.34, h: 0.62 }),
+  plan('prateleira', 4.297, 0.495, 90, { w: 1.2, y: 1.1, name: 'Prateleira da criança' }),
+  plan('armario-aereo', 4.362, 0.495, 90, { h: 0.71, y: 1.75, color: '#f1efea', name: 'Armário aéreo da mesa' }),
+  // Do roupeiro até a sanca, acima do vão da porta: para o que se usa pouco.
+  plan('armario-aereo', 5.485, 1.523, 180, { w: 1.49, h: 0.3, y: 2.16, color: '#f1efea', name: 'Armário sobre a porta' }),
+  plan('ar-portatil', 5.3, -0.25, 0, { name: 'Ar portátil do dormitório 2' }), plan('duto-janela-direita', 5.135, -0.3975, 0, { w: 0.51, d: 0.295 }),
 ];
 
-/** Vale para as duas ideias de quarto e escritório. Tudo aberto, com as persianas dos quartos descidas só das 5h às 9h: barra o sol mais forte e deixa luz natural no expediente. */
+/** Tudo aberto, com as persianas dos quartos descidas só das 5h às 9h: barra o sol mais forte e deixa luz natural no expediente. */
 export const OFFICE_SCENARIO: ScenarioPlan = {
   openings: eachOpening(() => ({ plan: 'abertas', gap: 'total', from: 18, to: 9 })),
   shutters: 'horario', shutFrom: 5, shutTo: 9, drop: 'total', fans: true, exhaust: false,
