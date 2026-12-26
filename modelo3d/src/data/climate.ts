@@ -100,6 +100,8 @@ export const HEAT: Partial<Record<TypeId, Heat[]>> = {
   'cama-casal': [{ watts: 140, from: 22, to: 7, what: 'duas pessoas dormindo' }],
   'cama-bau': [{ watts: 140, from: 22, to: 7, what: 'duas pessoas dormindo' }],
   'cama-solteiro': [{ watts: 70, from: 22, to: 7, what: 'pessoa dormindo' }],
+  beliche: [{ watts: 100, from: 20, to: 7, what: 'duas crianças dormindo' }],
+  'beliche-gavetas': [{ watts: 100, from: 20, to: 7, what: 'duas crianças dormindo' }],
   'cama-box': [{ watts: 50, from: 20, to: 7, what: 'criança dormindo' }],
   'mini-cama': [{ watts: 50, from: 20, to: 7, what: 'criança dormindo' }],
   berco: [{ watts: 40, from: 20, to: 7, what: 'bebê dormindo' }],
@@ -142,7 +144,7 @@ export const SPILL = { share: 0.6, reach: 1 };
 
 /** Parte da altura do móvel que de fato barra o ar. Sem entrada aqui, conta a altura toda. */
 export const AIR_BLOCK: Partial<Record<TypeId, number>> = {
-  'cama-casal': 0.5, 'cama-bau': 0.5, 'cama-solteiro': 0.6, 'cama-box': 0.8, 'mini-cama': 0.6, berco: 0.5, sofa: 0.65, 'sofa-chaise': 0.65, poltrona: 0.6, 'canto-alemao': 0.6,
+  'cama-casal': 0.5, 'cama-bau': 0.5, 'cama-solteiro': 0.6, beliche: 0.6, 'beliche-gavetas': 0.7, 'cama-box': 0.8, 'mini-cama': 0.6, berco: 0.5, sofa: 0.65, 'sofa-chaise': 0.65, poltrona: 0.6, 'canto-alemao': 0.6,
   'mesa-jantar': 0.1, 'mesa-redonda': 0.1, 'mesa-pe-central': 0.1, 'mesa-dobravel': 0.1, 'mesa-centro': 0.2, 'mesa-infantil': 0.1, 'mesa-elevatoria': 0.1, escrivaninha: 0.15, 'bancada-dupla': 0.15,
   cadeira: 0.3, banqueta: 0.2, 'cadeira-gamer': 0.4, 'cadeira-infantil': 0.3, planta: 0.6, luminaria: 0.05, fruteira: 0.4, 'bancada-vazada': 0.6,
   'ventilador-coluna': 0.1, 'ventilador-torre': 0.3, 'ventilador-parede': 0.2, circulador: 0.3, 'ventilador-teto': 0, 'ventilador-plafon': 0, lavatorio: 0.7, monitor: 0.5, 'monitor-braco': 0.5, notebook: 0.3,

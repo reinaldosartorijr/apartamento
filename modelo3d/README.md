@@ -87,43 +87,11 @@ Na simulação do 21 de dezembro, num dia típico, a média dos cômodos cai de 
 
 ### Ideia pronta: quarto e escritório
 
-**Layout > Ideia pronta: quarto e escritório** cria o layout "Quarto e escritório" (o "Atual" não muda), liga o Conforto e deixa as persianas dos quartos descidas das 5h às 9h. O dormitório 1 vira quarto de casal e escritório para dois:
+**Layout > Ideia pronta: quarto e escritório** cria o layout "Quarto e escritório" (o "Atual" não muda), liga o Conforto e deixa as persianas dos quartos descidas das 5h às 9h. O dormitório 1 vira quarto de casal e escritório para uma pessoa, o dormitório 2 fica para uma criança pequena, e um canto alemão entra no lugar da escrivaninha do jantar. O resto da casa fica como está. É a versão oficial: as anteriores foram retiradas do menu.
 
-- saem o guarda-roupa, os criados-mudos, a TV e o ventilador de coluna;
-- bancada de parede a parede sob a janela (234 × 55 cm), com vão para cabos atrás e nicho central aberto para os dois gabinetes;
-- cama com baú encostada à direita, com prateleira na cabeceira e armários em ponte por cima;
-- roupeiro até o teto (96 × 55 × 246 cm) ao lado da cama, com maleiro e nicho lateral na altura do travesseiro;
-- armário aéreo ao lado da janela, sem cobri-la;
-- ventiladores de teto compactos no quarto e na circulação, ventilador de parede e climatizador;
-- canto alemão no lugar da escrivaninha: banco em L com baú (140 × 130 cm) e mesa redonda de pé central (90 cm de diâmetro), para 3 ou 4 pessoas. Clique no banco para trocar a cor da madeira e a da almofada.
+**Canto alemão:** banco em L com baú (140 × 130 cm) e mesa redonda de pé central (90 cm de diâmetro), para 3 ou 4 pessoas. Clique no banco para trocar a cor da madeira e a da almofada. Combine com o marceneiro as duas tomadas baixas que ficam atrás dele: recorte no banco ou tomada nova acima do encosto.
 
-Entre a bancada e a cama sobram cerca de 63 cm: a cadeira da direita fica justa.
-
-O calor vem quase todo dos dois computadores gamer. Simulação do dormitório 1 em 21 de dezembro, dia típico, com 400 W por gabinete das 9h às 18h e 100 W no resto do tempo, como servidor:
-
-| Situação | Média 9h às 18h | Pico | Acima do limite |
-|---|---|---|---|
-| Como está hoje | 27,9 °C | 28,3 °C | 0 h |
-| Ideia sem ventilação nem persiana | 34,8 °C | 36,3 °C | 24 h |
-| **Ideia completa** | 30,6 °C | 31,6 °C | 12 h |
-| Completa, gabinetes limitados a 250 W | 29,6 °C | 30,2 °C | 4,5 h |
-| Completa, gabinetes limitados a 200 W | 29,2 °C | 29,8 °C | 0 h |
-| Completa, um gabinete na lavanderia | 29,2 °C | 29,9 °C | 0 h |
-| Completa, os dois na lavanderia | 27,8 °C | 28,2 °C | 0 h |
-
-Com os dois a 400 W no quarto, a ventilação não basta. Limite a potência ou tire um deles do quarto. Os dois na lavanderia deixam a cozinha acima do limite o dia todo. Para testar outra potência, mude `gabinete-gamer` em `src/data/climate.ts`.
-
-Antes de encomendar os móveis:
-
-- [ ] Medir o quarto, o peitoril da janela e o colchão
-- [ ] Medir na tomada o consumo dos dois computadores
-- [ ] Pedir a um eletricista que avalie o circuito: as tomadas do quarto na planta são de 10 A
-- [ ] Combinar com o marceneiro as duas tomadas baixas que ficam atrás do canto alemão: recorte no banco ou tomada nova acima do encosto
-- [ ] Pensar no ruído e na luz dos servidores à noite, a menos de 2 m da cama
-
-### Ideia pronta: quarto e escritório 2
-
-**Layout > Ideia pronta: quarto e escritório 2** cria o layout "Quarto e escritório 2" (o "Atual" não muda). É a ideia anterior com escritório para uma pessoa, mesa que sobe e desce, ar-condicionado portátil e sem ventiladores. Também liga o Conforto e deixa as persianas dos quartos descidas das 5h às 9h. O dormitório 1 vira quarto de casal e escritório para uma pessoa:
+#### Dormitório 1: casal e escritório
 
 - saem o guarda-roupa, os criados-mudos, a TV e o ventilador de coluna;
 - mesa com regulagem de altura elétrica sob a janela, encostada à esquerda, com as medidas da GenioDesk PRO: tampo de 120 × 70 cm, altura de 66 a 129 cm;
@@ -131,40 +99,75 @@ Antes de encomendar os móveis:
 - cama com baú encostada à direita, com prateleira na cabeceira e armários em ponte por cima;
 - roupeiro até o teto (96 × 55 × 246 cm) ao lado da cama, com maleiro e nicho lateral na altura do travesseiro;
 - armários aéreos por toda a parede esquerda, da janela até a passagem (105 + 70 cm de largura, 35 de profundidade, 71 de altura), a 175 cm do piso;
-- ar-condicionado portátil de 9.000 BTU/h no canto direito, com duto curto até uma vedação na borda da janela, e nenhum ventilador;
-- canto alemão no lugar da escrivaninha: banco em L com baú (140 × 130 cm) e mesa redonda de pé central (90 cm de diâmetro), para 3 ou 4 pessoas. Clique no banco para trocar a cor da madeira e a da almofada.
+- ar-condicionado portátil de 9.000 BTU/h no canto direito, com duto curto até uma vedação na borda da janela, e nenhum ventilador.
 
 A cadeira fica ao lado da cama, com mais de 1 m de piso livre atrás. É o que torna o tampo de 120 cm o melhor tamanho aqui: com 140 cm ou mais, sentar no centro da mesa já põe a cadeira diante da cama. Entre a mesa e a cama sobram 46 cm, só para passar até a janela e o aparelho.
 
 Para ver a mesa em pé, clique nela e mude **Altura** (por exemplo, para 110 cm): o monitor e o notebook sobem junto. Testei de 66 a 129 cm e nada bate no armário aéreo.
 
-O calor vem quase todo do computador gamer. Simulação do dormitório 1 em 21 de dezembro, dia típico, com um gabinete a 400 W das 9h às 18h e 100 W no resto do tempo, como servidor:
+O calor vem quase todo do computador gamer. Simulação do dormitório 1 em 21 de dezembro, dia típico, com um gabinete a 400 W das 9h às 18h e 100 W no resto do tempo, como servidor. O ar portátil do dormitório 2 está ligado em todas as linhas da ideia:
 
 | Situação | Média 9h às 18h | Pico | Acima do limite |
 |---|---|---|---|
 | Como está hoje | 27,9 °C | 28,3 °C | 0 h |
-| Ideia sem ar portátil nem persiana | 31,3 °C | 32,2 °C | 24 h |
-| Ideia sem ar portátil, com persiana | 30,7 °C | 31,7 °C | 23,5 h |
-| Ar portátil só das 9h às 18h | 25,7 °C | 27,2 °C | 0 h |
-| **Ideia completa** (ar o dia todo, termostato em 24 °C) | 25,1 °C | 25,3 °C | 0 h |
+| Ideia sem o ar portátil deste quarto nem persiana | 30,2 °C | 31,2 °C | 15 h |
+| Ideia sem o ar portátil deste quarto, com persiana | 29,5 °C | 30,7 °C | 12 h |
+| Os dois ares portáteis só das 9h às 18h | 25,4 °C | 26,8 °C | 0 h |
+| **Ideia completa** (ar o dia todo, termostato em 24 °C) | 24,9 °C | 25,0 °C | 0 h |
 | Completa, com a janela e a porta do quarto fechadas | 24,9 °C | 25,2 °C | 0 h |
 
-A temperatura da tabela é a sentida, média entre o ar e as paredes, por isso fica acima dos 24 °C do termostato. Num dia muito quente, a média das 9h às 18h cai de 35,5 °C (sem o ar portátil) para 26,3 °C. Com um computador só, ligar o aparelho apenas no expediente já basta num dia típico; à noite o quarto fica perto de 27 °C.
+A temperatura da tabela é a sentida, média entre o ar e as paredes, por isso fica acima dos 24 °C do termostato. Num dia muito quente, a média das 9h às 18h cai de 32,9 °C (sem o ar portátil deste quarto) para 25,3 °C. Com um computador só, ligar o aparelho apenas no expediente já basta num dia típico; à noite o quarto fica perto de 27 °C.
 
 O aparelho fica no canto direito, com 12 cm livres atrás e uma tomada baixa ao lado; o duto sobe até a borda da janela. Potência, vazão e horário são estimados e ficam em `COOLERS`, em `src/data/climate.ts`. A conta não inclui o ruído nem o consumo de energia. Para testar outra potência, mude `gabinete-gamer` em `src/data/climate.ts`.
 
-Antes de encomendar os móveis desta ideia:
+Antes de encomendar os móveis do dormitório 1:
 
 - [ ] Medir o quarto, o peitoril da janela e o colchão
 - [ ] Medir na tomada o consumo do computador
 - [ ] Mesa: deixar folga nos cabos do gabinete, que fica no piso, para os 63 cm que o tampo sobe, e conferir se ela não bate no trinco ou no puxador da janela
 - [ ] Pedir a um eletricista que avalie o circuito: as tomadas do quarto na planta são de 10 A
 - [ ] Combinar com o marceneiro as duas tomadas altas da parede esquerda, a 126 cm da janela: elas ficam atrás do armário aéreo da passagem. Peça um recorte no fundo e um furo na base, para o cabo descer até a mesa
-- [ ] Combinar com o marceneiro as duas tomadas baixas que ficam atrás do canto alemão: recorte no banco ou tomada nova acima do encosto
 - [ ] Ar portátil: confirmar o comprimento do duto. No modelo ele percorre cerca de 1,1 m, e muitos aparelhos trazem 1,5 m
 - [ ] Ar portátil: usar só para ele a tomada baixa do canto direito, sem o computador. Um de 9.000 BTU/h consome perto de 1 kW (8 A em 127 V), e o computador, mais 3 A. Inclua isso na avaliação do eletricista
 - [ ] Ar portátil: ver com o condomínio se a vedação na janela é aceita, e onde vai a água, se o modelo tiver dreno
 - [ ] Pensar no ruído e na luz do servidor à noite, a menos de 2 m da cama
+
+#### Dormitório 2: criança pequena
+
+- saem o berço, a cômoda, as estantes e os armários atuais;
+- cama de solteiro (92 × 196 cm) encostada à direita, com a cabeceira na parede da janela. A cabeceira tem 90 cm de altura e fica 10 cm abaixo do peitoril;
+- mesa de estudo de 120 × 50 cm na parede esquerda, a 53 cm do piso, com cadeira de assento a 31 cm; cabe uma segunda cadeira. Com o tampo em trilhos, ela sobe até 75 cm conforme a criança cresce: clique na mesa e mude **Altura** para ver;
+- dois roupeiros até o teto, um de cada lado da mesa: 44 × 45 cm junto da janela e 60 × 55 cm junto da porta. Embaixo, duas gavetas e barra a 1,15 m, ao alcance da criança; em cima, portas e prateleiras para os adultos;
+- sobre a mesa, prateleira a 1,10 m para a criança e armário aéreo a 1,75 m para os adultos, os dois com 120 cm;
+- armário sobre a porta, de 149 × 35 × 30 cm, a 216 cm do piso. É preciso escada: serve para o que se usa pouco;
+- ar-condicionado portátil de 9.000 BTU/h sob a janela, com duto curto até a vedação.
+
+Entre a mesa e a cama ficam 83 cm livres. O roupeiro da porta só abre bem com a porta do quarto fechada.
+
+**Beliche no futuro:** no catálogo, em **Quarto**, há um simples (92 × 198 × 160 cm) e um com dois gavetões embaixo (198 × 92 × 170 cm), que abrem sem bater no ar portátil. Exclua a cama e ponha o beliche no lugar, encostado na janela e na parede direita. A porta limita a medida por fora: com 2,00 m de comprimento, a largura máxima é 92 cm. Muitos beliches prontos têm de 94 a 100 cm e travariam a porta, então o provável é fazer sob medida.
+
+Simulação do dormitório 2 em 21 de dezembro, com os dois ares portáteis ligados na ideia completa:
+
+| Situação | Pico, dia típico | Pico, dia muito quente | Acima do limite, dia muito quente |
+|---|---|---|---|
+| Como está hoje | 28,2 °C | 33,4 °C | 22 h |
+| Ideia sem o ar portátil deste quarto | 27,4 °C | 31,8 °C | 12 h |
+| **Ideia completa** | 24,8 °C | 25,4 °C | 0 h |
+| Completa, com a janela e a porta do quarto fechadas | 24,7 °C | 25,4 °C | 0 h |
+| Completa, com beliche e duas crianças | 24,8 °C | 25,4 °C | 0 h |
+
+Antes de encomendar os móveis do dormitório 2:
+
+- [ ] **Janela:** conferir a rede de proteção e a trava antes de tudo. O travesseiro fica logo abaixo dela, e tanto a cabeceira quanto o ar portátil (72 cm de altura) servem de apoio para a criança subir
+- [ ] Fixar os roupeiros na parede, para não tombarem se a criança subir nas gavetas
+- [ ] Medir o quarto, o peitoril, o colchão e o quanto a porta avança
+- [ ] Medir a altura da criança e acertar com ela a mesa, a cadeira e a barra
+- [ ] Combinar com o marceneiro a tomada baixa que fica atrás do roupeiro da janela: recorte no fundo, para servir à mesa
+- [ ] Armário sobre a porta: conferir a altura do batente e a tomada alta e o ponto de TV à direita da porta, que ficam logo abaixo dele
+- [ ] Pedir a um eletricista que avalie os circuitos: as tomadas do quarto são de 10 A, e agora são dois aparelhos de perto de 1 kW cada
+- [ ] Ar portátil: usar a tomada baixa da direita, sem extensão. Ela fica atrás da cabeceira: deixar acesso para o plugue. Ver com o condomínio se a vedação é aceita e onde vai a água
+- [ ] Ar portátil: fica ao lado do travesseiro. Ver o ruído do aparelho antes de comprar
+- [ ] Beliche: grade na cama de cima e a idade mínima indicada pelo fabricante. A cama de cima fica ao lado da janela
 
 ## Móveis do quarto infantil
 

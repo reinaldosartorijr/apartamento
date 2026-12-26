@@ -99,6 +99,24 @@ function bed(k: Kit, { w, d, h }: Item, c: string, pillows: number) {
   k.soft(w + 0.02, h, 0.08, mat(c, 0.85), 0, 0, -d / 2 + 0.04, 0.02);
   for (let y = 0.6; y < h - 0.05; y += 0.12) k.box(w - 0.02, 0.006, 0.004, mat(shade(c, 0.6)), 0, y, -d / 2 + 0.082);
 }
+/** Beliche ao longo de z, com travesseiros em -z. A escada fica na lateral +x, junto da cabeceira; a grade de cima dá a volta e só abre ali. `low` é a altura do estrado de baixo e `foot`, a do pé da escada. */
+function bunk(k: Kit, w: number, d: number, h: number, c: string, low = 0.2, foot = 0) {
+  const m = mat(c, 0.6), P = 0.06, T = 0.03, iw = w - 2 * T, L = d - 2 * P, gap = 0.4, white = mat('#f4f1ea', 0.95), linen = mat('#8fb0c4', 0.95);
+  for (const a of [-1, 1]) for (const b of [-1, 1]) k.soft(P, h, P, m, a * (w / 2 - P / 2), 0, b * (d / 2 - P / 2), 0.01);
+  for (const [y, th] of [[low, 0.18], [h - 0.48, 0.12]]) {
+    for (const s of [-1, 1]) { k.box(T, 0.14, L, m, s * (w / 2 - T / 2), y - 0.04); k.box(w - 2 * P, 0.14, T, m, 0, y - 0.04, s * (d / 2 - T / 2)); }
+    k.box(iw, 0.02, d - 2 * T, mat(shade(c, 0.85), 0.7), 0, y - 0.01); k.soft(iw - 0.02, th, d - 2 * T - 0.02, white, 0, y + 0.01, 0, 0.04);
+    k.soft(iw - 0.01, 0.035, L * 0.55, linen, 0, y + th - 0.005, d / 2 - P - L * 0.275, 0.016); k.soft(iw * 0.7, 0.08, 0.3, mat('#fbe3c2', 0.95), 0, y + th, -d / 2 + 0.24, 0.035);
+  }
+  const rail = (y: number) => {
+    for (const s of [-1, 1]) k.box(w - 2 * P, 0.05, 0.02, m, 0, y, s * (d / 2 - 0.02));
+    k.box(0.02, 0.05, L, m, -w / 2 + 0.02, y); k.box(0.02, 0.05, L - gap, m, w / 2 - 0.02, y, gap / 2);
+  };
+  rail(h - 0.06); rail(h - 0.2);
+  const z0 = -d / 2 + P, x = w / 2 - 0.015;
+  k.box(T, h - foot, 0.04, m, x, foot, z0 + gap);
+  for (let y = low + 0.3; y < h - 0.5; y += 0.25) k.box(T, 0.03, gap, m, x, y, z0 + gap / 2);
+}
 function counter(k: Kit, { w, d, h }: Item, inside?: { shelves?: number[]; split?: number[] }) {
   if (inside) k.body(w, h - 0.14, d - 0.04, mat(WHITE), 0, 0.1, -0.02, inside); else k.box(w, h - 0.14, d - 0.04, mat(WHITE), 0, 0.1, -0.02);
   k.box(w, 0.1, d - 0.1, mat('#d9d7d1'), 0, 0, -0.05);
@@ -320,6 +338,21 @@ const B: Record<TypeId, Build> = {
     k.body(w - deep, y1 - y0, bd, body, deep / 2, y0, -0.01); k.box(deep, y1 - y0, 0.02, body, -w / 2 + deep / 2, y0, z - 0.01); k.box(deep, y1 - y0, 0.02, body, -w / 2 + deep / 2, y0, -d / 2 + 0.01);
     k.box(deep, 0.01, bd, mat('#c8975f', 0.55), -w / 2 + deep / 2, y0, -0.01);
     k.fronts(w, split - base, z, Math.max(1, Math.round(w / 0.48)), 1, m, base, 0, 'barra'); k.fronts(w, h - split, z, Math.max(1, Math.round(w / 0.48)), 1, m, split, 0, 'barra');
+  },
+  // Duas gavetas e barra a 1,15 m ao alcance da criança; as portas de cima, com prateleiras, são dos adultos.
+  'roupeiro-infantil': (k, { w, d, h }, c) => {
+    const body = mat(shade(c, 0.95)), m = mat(c, 0.45), base = 0.08, y0 = 0.44, y1 = Math.min(1.3, h * 0.6), bd = d - 0.02, z = d / 2 - 0.02, n = Math.max(1, Math.round(w / 0.35));
+    k.box(w, base, bd - 0.05, mat(shade(c, 0.7)), 0, 0, -0.035);
+    k.body(w, y0 - base, bd, body, 0, base, -0.01); k.body(w, y1 - y0, bd, body, 0, y0, -0.01, { rod: y1 - y0 - 0.15 }); k.body(w, h - y1, bd, body, 0, y1, -0.01, { shelves: [(h - y1) / 3, ((h - y1) * 2) / 3] });
+    k.fronts(w, y0 - base, z, 1, 2, mat('#8fb0a3', 0.5), base, 0, 'barra', d - 0.04);
+    k.fronts(w, y1 - y0, z, n, 1, m, y0, 0, 'barra'); k.fronts(w, h - y1, z, n, 1, m, y1);
+  },
+  beliche: (k, { w, d, h }, c) => bunk(k, w, d, h, c),
+  // Gavetões do meio até a cabeceira, no lado +x; o trecho dos pés é painel fixo, porque ali costuma ficar um aparelho ou a parede da janela.
+  'beliche-gavetas': (k, { w, d, h }, c) => {
+    const g = new THREE.Group(); g.rotation.y = -Math.PI / 2; k.g.add(g); bunk(new Kit(g), d, w, h, c, 0.3, 0.26);
+    const m = mat(c, 0.6), fixed = 0.45, P = 0.06, len = w - 2 * P - fixed, x = fixed / 2;
+    k.box(fixed, 0.2, 0.018, m, -w / 2 + P + fixed / 2, 0.05, d / 2 - 0.011); k.fronts(len, 0.2, d / 2 - 0.02, 2, 1, mat('#8fb0a3', 0.5), 0.05, x, 'barra', Math.min(0.6, d - 0.1));
   },
   // Portas sem puxador e fita de luz embaixo.
   'armario-ponte': (k, { w, d, h }, c) => {

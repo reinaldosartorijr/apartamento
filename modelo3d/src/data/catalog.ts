@@ -95,6 +95,12 @@ export const CATALOG = {
 
   'cama-bau': t('Cama de casal com baú', 'Quarto', 1.38, 1.92, 1.15, '#a07c58'),
   'roupeiro-planejado': t('Roupeiro planejado até o teto', 'Quarto', 0.96, 0.55, 2.46, '#f1efea'),
+  // Embaixo, gavetas e barra ao alcance da criança; em cima, maleiro dos adultos.
+  'roupeiro-infantil': t('Roupeiro infantil até o teto', 'Quarto', 0.7, 0.55, 2.46, '#f1efea'),
+  // Sob medida: por fora, 92 cm é quase o máximo que a porta do dormitório 2 deixa passar com 198 cm de comprimento.
+  'beliche': t('Beliche de solteiro', 'Quarto', 0.92, 1.98, 1.6, '#c8975f'),
+  // Deitado como o box: a frente (+z) é a lateral por onde se sobe e onde ficam os gavetões.
+  'beliche-gavetas': t('Beliche de solteiro com gavetões', 'Quarto', 1.98, 0.92, 1.7, '#c8975f'),
   'armario-ponte': t('Armário em ponte sobre a cama', 'Quarto', 1.38, 0.35, 0.76, '#f1efea', 'parede', { y: 1.7 }),
 
   'vaso-sanitario': t('Vaso sanitário', 'Banho', 0.37, 0.62, 0.78, '#f6f6f4'),
