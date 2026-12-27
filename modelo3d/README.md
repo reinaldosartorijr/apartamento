@@ -227,6 +227,8 @@ No catálogo, em **Quarto**, com as medidas que você informou:
 
 Mesa e cadeira infantil, caminhão porta-carrinhos e cesto têm medidas de referência: confira antes de comprar.
 
+O **Cofre**, também em **Quarto**, é de piso e tem medida de referência de 40 × 35 × 40 cm. Confira antes de comprar. A porta abre como a dos armários.
+
 ## O que conferir com trena
 
 As paredes seguem as cotas da planta. O que segue é **estimativa**:

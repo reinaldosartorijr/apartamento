@@ -378,6 +378,17 @@ const B: Record<TypeId, Build> = {
     for (let i = 0; i < n; i++) { const x = -w / 2 + cw * (i + 0.5); k.door(x, cw - 0.006, d / 2 - 0.02, i % 2 ? 1 : -1).box(cw - 0.006, h - 0.02, 0.018, mat(c, 0.45), x, 0.016, d / 2 - 0.011); }
     k.box(w - 0.06, 0.006, 0.02, mat('#fff6df', 0.6, 0, '#ffe6b0'), 0, -0.004, -d / 2 + 0.06);
   },
+  // Cofre de piso: corpo oco, porta de abrir, disco e puxador na folha.
+  cofre: (k, { w, d, h }, c) => {
+    const m = mat(c, 0.38, 0.62), face = mat(shade(c, 1.12), 0.3, 0.7), steel = mat('#c5c8cc', 0.22, 0.85), foot = Math.min(0.025, h * 0.08), z = d / 2 - 0.02;
+    for (const a of [-1, 1]) for (const b of [-1, 1]) k.box(0.035, foot, 0.035, mat(shade(c, 0.65), 0.4, 0.5), a * (w / 2 - 0.04), 0, b * (d / 2 - 0.04));
+    k.body(w, h - foot, d - 0.024, m, 0, foot, -0.012);
+    const p = k.door(0, w - 0.036, z, -1);
+    p.box(w - 0.028, h - foot - 0.028, 0.022, face, 0, foot + 0.014, z + 0.011);
+    const dialY = foot + (h - foot) * 0.52, dial = p.cyl(Math.min(0.032, w * 0.09), 0.012, steel, -w * 0.06, dialY, z + 0.028);
+    dial.rotation.x = Math.PI / 2; dial.position.y = dialY;
+    p.box(0.012, Math.min(0.08, h * 0.22), 0.014, steel, w * 0.28, foot + (h - foot) * 0.42, z + 0.03);
+  },
   berco: (k, { w, d, h }, c) => {
     const m = mat(c, 0.6); for (const s of [-1, 1]) k.soft(0.04, h, d, m, s * (w / 2 - 0.02), 0, 0, 0.018);
     const sh = h * 0.85;

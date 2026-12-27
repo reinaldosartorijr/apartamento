@@ -11,7 +11,7 @@ vi.stubGlobal('document', { createElement: () => ({ getContext: () => ctx }) });
 
 const build = (type: TypeId, e: Partial<Item> = {}) => { const t = typeOf(type); return buildItem({ id: 'x', type, x: 0, z: 0, y: 0, rot: 0, w: t.w, d: t.d, h: t.h, color: t.color, ...e }); };
 const kinds = (type: TypeId) => partsOf(build(type)).map((p) => p.kind).sort().join(' ');
-const OPENS: TypeId[] = ['aparador', 'escrivaninha', 'bancada-pia', 'balcao', 'bancada-apoio', 'balcao-nicho', 'armario-aereo', 'armario-portas', 'armario-correr', 'armario-basculante', 'criado-mudo', 'guarda-roupa', 'guarda-roupa-portas', 'comoda', 'mini-cama', 'guarda-roupa-palhinha', 'roupeiro-planejado', 'roupeiro-infantil', 'beliche-gavetas', 'armario-ponte', 'espelheira'];
+const OPENS: TypeId[] = ['aparador', 'escrivaninha', 'bancada-pia', 'balcao', 'bancada-apoio', 'balcao-nicho', 'armario-aereo', 'armario-portas', 'armario-correr', 'armario-basculante', 'criado-mudo', 'guarda-roupa', 'guarda-roupa-portas', 'comoda', 'mini-cama', 'guarda-roupa-palhinha', 'roupeiro-planejado', 'roupeiro-infantil', 'beliche-gavetas', 'armario-ponte', 'espelheira', 'cofre'];
 
 describe('portas e gavetas dos móveis', () => {
   it('só armários e gaveteiros abrem', () => {
@@ -24,6 +24,7 @@ describe('portas e gavetas dos móveis', () => {
     expect(kinds('beliche-gavetas')).toBe('gaveta gaveta');
     expect(kinds('roupeiro-infantil')).toBe('gaveta gaveta porta porta porta porta');
     expect(kinds('armario-basculante')).toBe('basculante');
+    expect(kinds('cofre')).toBe('porta');
   });
   it.each(OPENS)('%s: cada peça abre para a frente, sem passar dos lados nem do topo, e fecha no mesmo lugar', (type) => {
     const g = build(type), t = typeOf(type), size = (o = g as Parameters<Box3['setFromObject']>[0]) => { g.updateMatrixWorld(true); return new Box3().setFromObject(o); };
