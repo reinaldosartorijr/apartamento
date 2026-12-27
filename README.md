@@ -38,3 +38,5 @@ npm run build   # gera apartamento-3d.html
 ```
 
 Depois de mudar algo em `modelo3d/src/`, rode `npm run build` para atualizar o `apartamento-3d.html`. A arquitetura e as convenções do código estão em [`modelo3d/CLAUDE.md`](modelo3d/CLAUDE.md).
+
+Mudanças de comportamento seguem o Spec Kit: a constituição do projeto está em [`.specify/memory/constitution.md`](.specify/memory/constitution.md). Cada solicitação termina com um pull request.

@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Interactive 3D model of a real 42 m² apartment, used to try out furniture and thermal-comfort changes. Two views: Sims-like from above, and first-person walking. Three.js + TypeScript + Vite, no framework, no backend. UI text, comments and test names are in Brazilian Portuguese; keep it that way.
+Interactive 3D model of a real 42 m² apartment, used to try out furniture and thermal-comfort changes. Two views: Sims-like from above, and first-person walking. Three.js + TypeScript + Vite, no framework, no backend. UI text, comments and test names are in Brazilian Portuguese; keep it that way. Project principles are in `../.specify/memory/constitution.md`.
 
 ## Commands
 
