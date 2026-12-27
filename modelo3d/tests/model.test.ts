@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CEILING, CLADDINGS, ROOMS, SLABS, WALLS, roomAt } from '../src/data/apartment';
 import { CURRENT_ITEMS, type Item } from '../src/data/currentLayout';
 import { CATALOG, typeOf } from '../src/data/catalog';
-import { COOL_ITEMS, OFFICE_ITEMS } from '../src/data/ideas';
+import { COOL_ITEMS, OFFICE_ITEMS, SERVICE_AC_ITEMS, TERRACE_AC_ITEMS } from '../src/data/ideas';
 import { CEILING_LIGHTS, POINTS } from '../src/data/utilities';
 import { SITE } from '../src/data/site';
 import { DOORS, SOLIDS, WALKER_RADIUS, blocksDoor, cornerBenchParts, doorGeometry, ductEnds, freeSpot, hitsWall, isFree, itemsOverlap, resolve, riders, snap, walkSolids, warnings } from '../src/editor/rules';
@@ -290,6 +290,21 @@ describe('móveis do quarto infantil', () => {
   it('box cabe na parede direita do dormitório 2, mas na esquerda trava a porta', () => {
     const right = make('cama-box', 5.995, 0.39, { rot: -90 }), left = make('cama-box', 4.625, 0.39, { rot: 90 });
     expect(warnings(right, [])).toEqual([]); expect(warnings(left, []).join()).toContain('Porta do dormitório 2');
+  });
+});
+
+describe('cofre do catálogo', () => {
+  it('catálogo traz o cofre de piso no quarto', () => {
+    const t = typeOf('cofre');
+    expect(t.cat).toBe('Quarto'); expect(t.mount).toBe('piso');
+    expect([t.w, t.d, t.h]).toEqual([0.4, 0.35, 0.4]);
+  });
+  it('cofre não entra no arranjo atual nem nas ideias prontas', () => {
+    expect(CURRENT_ITEMS.some((i) => i.type === 'cofre')).toBe(false);
+    expect(COOL_ITEMS.some((i) => i.type === 'cofre')).toBe(false);
+    expect(OFFICE_ITEMS.some((i) => i.type === 'cofre')).toBe(false);
+    expect(SERVICE_AC_ITEMS.some((i) => i.type === 'cofre')).toBe(false);
+    expect(TERRACE_AC_ITEMS.some((i) => i.type === 'cofre')).toBe(false);
   });
 });
 

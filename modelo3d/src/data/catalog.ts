@@ -104,6 +104,8 @@ export const CATALOG = {
   'armario-portas': t('Armário de portas com prateleiras', 'Quarto', 1.05, 0.35, 1.745, '#f1efea'),
   'armario-correr': t('Armário baixo de correr', 'Quarto', 0.7, 0.35, 0.845, '#f1efea'),
   'armario-ponte': t('Armário em ponte sobre a cama', 'Quarto', 1.38, 0.35, 0.76, '#f1efea', 'parede', { y: 1.7 }),
+  // Medida de referência de cofre residencial de piso; conferir antes de comprar.
+  'cofre': t('Cofre', 'Quarto', 0.4, 0.35, 0.4, '#3a3e44'),
 
   'vaso-sanitario': t('Vaso sanitário', 'Banho', 0.37, 0.62, 0.78, '#f6f6f4'),
   'lavatorio': t('Lavatório', 'Banho', 0.5, 0.42, 0.85, '#f6f6f4'),
