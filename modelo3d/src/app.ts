@@ -10,6 +10,7 @@ import type { Item } from './data/currentLayout';
 import { allOpen, openingsAt, shuttersAt, type WindowPlan } from './data/climate';
 import type { ScenarioPlan } from './data/ideas';
 import { SITE } from './data/site';
+import { eyeHeight, loadStature } from './data/walker';
 import { corners, freeSpot, hitsWall, itemsOverlap, riders, snap, walkSolids, warnings, type Pt } from './editor/rules';
 import { bandOf, faceAt, faceById, type WallFace } from './editor/faces';
 import { Store, newId } from './editor/store';
@@ -52,6 +53,8 @@ export class App {
   walkCam = new THREE.PerspectiveCamera(72, 1, 0.04, 4000);
   orbit: OrbitControls;
   walk = new Walk(this.walkCam);
+  /** Altura da pessoa em pé, ou ausente para a perspectiva padrão. */
+  stature: number | null = null;
   onSun = () => {}; onMode = () => {}; onTip: (t: string | null, x: number, y: number) => void = () => {}; onFrame = () => {}; onParts = () => {}; onFace = () => {}; onNotice: (t: string) => void = () => {};
 
   private views = new Map<string, View>();
@@ -90,6 +93,7 @@ export class App {
     this.orbit.target.set(4.4, 0, 1.6);
     this.orbit.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
 
+    this.setStature(loadStature(localStorage));
     this.store.on(() => this.sync()); this.sync();
     this.store.images.on(() => { if (this.house.setFinishes(this.store.walls, this.store.images)) this.dirty(); }); void this.store.images.load();
     this.bindPointer(); this.setSun(); this.setMode('topo');
@@ -97,6 +101,8 @@ export class App {
     r.setAnimationLoop(() => this.frame());
   }
   get cam() { return this.mode === 'topo' ? this.topCam : this.walkCam; }
+  /** Aplica a altura da pessoa na câmera da caminhada. Sem valor, volta à perspectiva padrão. */
+  setStature(stature: number | null) { this.stature = stature; this.walk.eye = eyeHeight(stature); }
   dirty() { this.renderer.shadowMap.needsUpdate = true; }
 
   // ---------- Móveis ----------

@@ -24,6 +24,7 @@ Modelo do apartamento (Torre 2, final 10) feito a partir da planta em PDF, com a
 | Olhar | arrastar, ou clicar para prender o mouse (`Esc` solta) |
 | Porta ou janela | `E` |
 | Armário ou gaveta | apontar para a peça, a até 2 m, e `E` |
+| Sua altura | opcional, em metros ou centímetros (ex.: `1,70` ou `170`). Com o valor, a caminhada fica na perspectiva dessa altura. Vazio volta à vista padrão. |
 
 Portas e gavetas de móveis servem para ver o interior e o espaço que ocupam abertas. O modelo não avisa se batem em outro móvel ou na parede, elas não seguram quem caminha e voltam fechadas quando a página é recarregada. Nas portas de correr, abrir uma folha fecha a outra.
 

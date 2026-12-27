@@ -4,6 +4,7 @@ import { CATALOG, CATEGORIES, typeOf, type TypeId } from '../data/catalog';
 import type { Item } from '../data/currentLayout';
 import { COOL_ITEMS, COOL_SCENARIO, OFFICE_ITEMS, OFFICE_SCENARIO, SERVICE_AC_ITEMS, SOCIAL_AC_SCENARIO, TERRACE_AC_ITEMS, type ScenarioPlan } from '../data/ideas';
 import { SITE } from '../data/site';
+import { WALKER, loadStature, readStature, saveStature } from '../data/walker';
 import { warnings } from '../editor/rules';
 import { BASE } from '../editor/store';
 import { partName } from '../scene/parts';
@@ -171,8 +172,7 @@ export function mountUI(root: HTMLElement, app: App) {
   const azOut = h('output', {}, `${app.facade}°`);
   try { const v = Number(localStorage.getItem('apartamento-3d:fachada')); if (v >= 100 && v <= 180) { app.facade = v; az.value = String(v); azOut.textContent = `${v}°`; } } catch { /* usa o padrão */ }
   const adjust = h('details', { class: 'menu up' }, h('summary', {}, 'Ajustes'), h('div', { class: 'pop' },
-    h('label', {}, 'Fachada ', azOut, az), h('p', { class: 'hint' }, '135° é sudeste exato. Ajuste até o sol do modelo bater com o real.'),
-    (() => { const o = h('output', {}, '1,65 m'), e = h('input', { type: 'range', min: 100, max: 195, value: 165, oninput: () => { app.walk.eye = Number(e.value) / 100; o.textContent = `${app.walk.eye.toFixed(2).replace('.', ',')} m`; } }); return h('label', {}, 'Altura dos olhos ', o, e); })()));
+    h('label', {}, 'Fachada ', azOut, az), h('p', { class: 'hint' }, '135° é sudeste exato. Ajuste até o sol do modelo bater com o real.')));
   const sun = h('section', { class: 'bar sun', 'aria-label': 'Sol' }, play, clock, tIn, dIn, btn('Verão', day(12, 21)), btn('Inverno', day(6, 21)), lights, adjust, info);
   let key = '', sd = sunDay(app.date, SITE, app.facade);
   app.onSun = () => {
@@ -187,6 +187,18 @@ export function mountUI(root: HTMLElement, app: App) {
   const tip = h('div', { class: 'tip', hidden: true }); app.onTip = (t, x, y) => { tip.hidden = !t; if (t) { tip.textContent = t; tip.style.transform = `translate(${Math.min(x + 14, innerWidth - 230)}px, ${y + 16}px)`; } };
   const cross = h('div', { class: 'cross', 'aria-hidden': true }), prompt = h('div', { class: 'prompt', role: 'status' });
   const rooms = h('nav', { class: 'bar rooms', 'aria-label': 'Ir para o cômodo' }, ...ROOMS.map((r) => btn(r.label.split(' /')[0], () => app.goTo(r.id))));
+  const fmtHeight = (m: number) => m.toFixed(2).replace('.', ',');
+  const heightIn = h('input', { type: 'text', inputmode: 'decimal', placeholder: 'opcional', 'aria-label': 'Sua altura', autocomplete: 'off' });
+  const showHeight = () => { heightIn.value = app.stature == null ? '' : fmtHeight(app.stature); };
+  const applyHeight = () => {
+    const read = readStature(heightIn.value);
+    if (!read.ok) { say(`Sua altura: use de ${fmtHeight(WALKER.min)} m a ${fmtHeight(WALKER.max)} m.`); showHeight(); return; }
+    app.setStature(read.stature); saveStature(localStorage, read.stature); showHeight();
+  };
+  heightIn.addEventListener('change', applyHeight);
+  heightIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); applyHeight(); heightIn.blur(); } });
+  const heightBar = h('div', { class: 'bar walk-height' }, h('label', {}, 'Sua altura ', heightIn, ' m'), h('span', { class: 'hint' }, 'Opcional. A caminhada usa essa altura.'));
+  app.setStature(loadStature(localStorage)); showHeight();
   // Procurar o móvel na mira percorre a cena: algumas vezes por segundo bastam.
   let aimed: ReturnType<App['aim']> = null, aimAt = 0;
   app.onFrame = () => {
@@ -234,7 +246,7 @@ export function mountUI(root: HTMLElement, app: App) {
   S.on(sync);
   // As persianas também mudam pelo cenário: o botão da barra acompanha.
   const paint = app.comfort.onChange; app.comfort.onChange = () => { paint(); refresh(); };
-  root.append(head, modes, side, insp, legend, h('div', { class: 'foot' }, rooms, view, sun), compass, cross, prompt, tip, toast);
+  root.append(head, modes, side, insp, legend, h('div', { class: 'foot' }, heightBar, rooms, view, sun), compass, cross, prompt, tip, toast);
   // O painel acompanha a largura do cabeçalho, que muda com a fonte do navegador; o campo de Nova ideia não conta.
   const align = () => { if (naming.hidden) root.style.setProperty('--side', `${head.getBoundingClientRect().width}px`); if (side.offsetWidth) app.setSide(side.offsetWidth); };
   const watch = new ResizeObserver(align); watch.observe(head); watch.observe(side);
