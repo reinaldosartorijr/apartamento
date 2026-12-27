@@ -20,6 +20,15 @@ npm --prefix modelo3d run build                       # also refreshes apartamen
 
 There are two READMEs, both in Brazilian Portuguese and written for the owner: the root one is the overview, and `modelo3d/README.md` has the controls and the list of measurements still to be checked. Keep details in the second and do not repeat them in the first.
 
+## Idioma dos documentos do Spec Kit
+
+- Escreva todos os documentos em português do Brasil: constituição, especificação, plano, tarefas e checklists.
+- Nos cenários, use Dado / Quando / Então no lugar de Given / When / Then, com a concordância correta ("Dada uma pessoa", "Dadas 4 falhas").
+- Nas regras e requisitos, use DEVE / NÃO DEVE no lugar de MUST / MUST NOT, com plural quando necessário (DEVEM / NÃO DEVEM).
+- Mantenha em inglês, como no modelo, os títulos das seções, os rótulos fixos (como "Independent Test" e "Acceptance Scenarios") e os códigos (FR-001, SC-001), porque as etapas seguintes se orientam por eles.
+- Essas regras estão na constituição do projeto e valem em todas as etapas.
+- Ao terminar cada documento, procure palavras-chave que tenham ficado em inglês e corrija antes de mostrar.
+
 ## Fluxo de trabalho com Git
 
 - Nunca faça alterações diretamente na branch `main`.
