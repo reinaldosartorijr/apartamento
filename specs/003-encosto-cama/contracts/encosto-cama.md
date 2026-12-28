@@ -24,7 +24,7 @@
 
 | Situação | Aviso |
 |---|---|
-| Cama de até 60 cm encostada na parede, embaixo do encosto | Nenhum. |
+| Cama encostada na parede, com altura até a base do encosto (60 cm na medida de referência) | Nenhum. |
 | Cama com cabeceira no mesmo lugar | "Sobrepõe", com o nome do outro item, nos dois. |
 | Encosto na área que a folha da porta varre | "Atrapalha a abertura", com o nome da porta. |
 | Encosto que atravessa outra parede | "Atravessa parede, sanca ou forro." |
@@ -35,7 +35,7 @@
 O README do modelo DEVE dizer:
 
 - que a medida do encosto é de referência e precisa ser conferida antes de comprar;
-- que, com uma cama que já tem cabeceira, a pessoa diminui a altura da cama para 60 cm ou a afasta da parede;
+- que, com uma cama que já tem cabeceira, a pessoa diminui a altura da cama até a base do encosto, 60 cm na medida de referência, ou a afasta da parede;
 - que, embaixo da janela, a altura precisa ser de até 40 cm para não cobrir o vidro.
 
 O README da raiz não repete essa nota.

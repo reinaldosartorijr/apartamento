@@ -30,7 +30,7 @@ Quem usa o modelo abre o catálogo, no grupo **Quarto**, e encontra um **Encosto
 
 ### User Story 2 - Combinar o encosto com a cama (Priority: P2)
 
-A pessoa quer ver a cama com o encosto atrás. Uma cama de até 60 cm de altura encosta na parede, embaixo do painel, sem aviso. As camas que já têm cabeceira são mais altas e disputam o mesmo lugar: o modelo avisa que os dois se sobrepõem. A pessoa então diminui a altura da cama para 60 cm, o que tira a cabeceira do desenho, ou afasta a cama da parede.
+A pessoa quer ver a cama com o encosto atrás. Com a base do encosto a 60 cm do piso, uma cama de até 60 cm de altura encosta na parede, embaixo do painel, sem aviso. As camas que já têm cabeceira são mais altas e disputam o mesmo lugar: o modelo avisa que os dois se sobrepõem. A pessoa então diminui a altura da cama até a base do encosto, o que, em 60 cm, tira a cabeceira do desenho, ou afasta a cama da parede.
 
 **Why this priority**: É para isso que o encosto serve, mas o item já pode ser colocado e avaliado na parede sem a cama.
 
@@ -40,7 +40,7 @@ A pessoa quer ver a cama com o encosto atrás. Uma cama de até 60 cm de altura 
 
 1. **Dado** um encosto na parede com a base a 60 cm do piso, **Quando** a pessoa encosta na mesma parede, embaixo dele, uma cama de até 60 cm de altura, **Então** nenhum dos dois recebe aviso de sobreposição.
 2. **Dado** um encosto na parede, **Quando** a pessoa põe no mesmo lugar uma cama com cabeceira mais alta que a base do encosto, **Então** o modelo avisa que os dois se sobrepõem.
-3. **Dada** uma cama com aviso de sobreposição com o encosto, **Quando** a pessoa diminui a altura da cama para 60 cm ou a afasta da parede mais que a espessura do encosto, **Então** o aviso desaparece.
+3. **Dada** uma cama com aviso de sobreposição com o encosto, **Quando** a pessoa diminui a altura da cama até a base do encosto ou a afasta da parede mais que a espessura do encosto, **Então** o aviso desaparece.
 
 ---
 
@@ -83,7 +83,7 @@ A pessoa quer ver a cama com o encosto atrás. Uma cama de até 60 cm de altura 
 - **SC-001**: A pessoa encontra o **Encosto de cama** no grupo **Quarto** e o coloca em uma parede em menos de 1 minuto, sem recarregar a página.
 - **SC-002**: O encosto recém-colocado mede 140 × 6 × 60 cm, tem a base a 60 cm do piso e fica a menos de 1 cm da parede.
 - **SC-003**: Levado a cada uma das quatro paredes de um quarto, o encosto fica virado para dentro do cômodo em todas, sem giro manual.
-- **SC-004**: Uma cama de casal com 60 cm de altura, encostada na parede embaixo do encosto, não gera aviso; com 115 cm, gera.
+- **SC-004**: Com a base do encosto a 60 cm do piso, uma cama de casal com 60 cm de altura, encostada na mesma parede, não gera aviso; com 115 cm, gera.
 - **SC-005**: Depois de recarregar a página, o encosto reaparece com a mesma posição, as mesmas medidas e a mesma cor.
 - **SC-006**: O arranjo atual e as ideias prontas continuam sem encosto, até a pessoa acrescentá-lo.
 
