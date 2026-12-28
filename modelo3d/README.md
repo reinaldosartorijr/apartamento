@@ -229,6 +229,8 @@ Mesa e cadeira infantil, caminhão porta-carrinhos e cesto têm medidas de refer
 
 O **Cofre**, também em **Quarto**, é de piso e tem medida de referência de 40 × 35 × 40 cm. Confira antes de comprar. A porta abre como a dos armários.
 
+O **Encosto de cama**, também em **Quarto**, é um painel estofado que se prende à parede mais próxima. A medida é de referência: 140 × 6 × 60 cm, com a base a 60 cm do piso. Confira antes de comprar. Uma cama de até 60 cm de altura cabe embaixo dele; se você mudar **Do piso**, esse limite muda junto. As camas que já têm cabeceira ocupam o mesmo lugar, e o modelo avisa que os dois se sobrepõem: diminua a altura da cama para 60 cm, o que tira a cabeceira do desenho, ou afaste a cama da parede. Embaixo da janela, use até 40 cm de altura para não cobrir o vidro.
+
 ## O que conferir com trena
 
 As paredes seguem as cotas da planta. O que segue é **estimativa**:
