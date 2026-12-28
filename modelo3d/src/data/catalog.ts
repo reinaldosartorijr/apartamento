@@ -106,6 +106,8 @@ export const CATALOG = {
   'armario-ponte': t('Armário em ponte sobre a cama', 'Quarto', 1.38, 0.35, 0.76, '#f1efea', 'parede', { y: 1.7 }),
   // Medida de referência de cofre residencial de piso; conferir antes de comprar.
   'cofre': t('Cofre', 'Quarto', 0.4, 0.35, 0.4, '#3a3e44'),
+  // Medida de referência de painel estofado, conferir antes de comprar. A base fica acima do colchão: uma cama de até 60 cm cabe embaixo.
+  'encosto-cama': t('Encosto de cama', 'Quarto', 1.4, 0.06, 0.6, '#9a8c7c', 'parede', { y: 0.6 }),
 
   'vaso-sanitario': t('Vaso sanitário', 'Banho', 0.37, 0.62, 0.78, '#f6f6f4'),
   'lavatorio': t('Lavatório', 'Banho', 0.5, 0.42, 0.85, '#f6f6f4'),

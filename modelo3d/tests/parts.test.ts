@@ -53,3 +53,17 @@ describe('portas e gavetas dos móveis', () => {
     expect(b.map((p) => p.open)).toEqual([false, true]); expect(b[1].obj.getWorldPosition(new Vector3()).z).toBeGreaterThan(0.1);
   });
 });
+
+describe('desenho do encosto de cama', () => {
+  const draw = (e: Partial<Item> = {}) => { const g = build('encosto-cama', e); g.updateMatrixWorld(true); return g; };
+  it.each([['de referência', {}], ['mínimas', { w: 0.01, d: 0.01, h: 0.01 }], ['com 4 m de largura', { w: 4 }]])('encosto fica dentro das medidas: %s', (_, e: Partial<Item>) => {
+    const t = { ...typeOf('encosto-cama'), ...e }, b = new Box3().setFromObject(draw(e)), s = b.getSize(new Vector3());
+    // Ocupa a medida toda e não passa dela.
+    expect(s.x).toBeCloseTo(t.w, 3); expect(s.y).toBeCloseTo(t.h, 3); expect(s.z).toBeCloseTo(t.d, 3);
+    expect(b.min.x).toBeCloseTo(-t.w / 2, 3); expect(b.min.y).toBeCloseTo(0, 3); expect(b.min.z).toBeCloseTo(-t.d / 2, 3);
+  });
+  it('encosto mais largo tem mais gomos', () => {
+    const pieces = (w: number) => { let n = 0; draw({ w }).traverse((o) => { if ('isMesh' in o) n++; }); return n; };
+    expect(pieces(0.1)).toBe(2); expect(pieces(1.4)).toBe(8); expect(pieces(2)).toBeGreaterThan(pieces(1.4));
+  });
+});

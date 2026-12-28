@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CEILING, CLADDINGS, ROOMS, SLABS, WALLS, roomAt } from '../src/data/apartment';
 import { CURRENT_ITEMS, type Item } from '../src/data/currentLayout';
 import { CATALOG, typeOf } from '../src/data/catalog';
+import { COOLERS, HEAT, JETS, SHADES } from '../src/data/climate';
 import { COOL_ITEMS, OFFICE_ITEMS, SERVICE_AC_ITEMS, TERRACE_AC_ITEMS } from '../src/data/ideas';
 import { CEILING_LIGHTS, POINTS } from '../src/data/utilities';
 import { SITE } from '../src/data/site';
@@ -305,6 +306,46 @@ describe('cofre do catálogo', () => {
     expect(OFFICE_ITEMS.some((i) => i.type === 'cofre')).toBe(false);
     expect(SERVICE_AC_ITEMS.some((i) => i.type === 'cofre')).toBe(false);
     expect(TERRACE_AC_ITEMS.some((i) => i.type === 'cofre')).toBe(false);
+  });
+});
+
+describe('encosto de cama do catálogo', () => {
+  const RAD = Math.PI / 180;
+  /** Um ponto perto de cada parede dos quartos e a distância das costas até ela. */
+  const sides = ['dorm1', 'dorm2'].flatMap((id) => {
+    const r = ROOMS.find((o) => o.id === id)!.rect, x = (r.x0 + r.x1) / 2, z = id === 'dorm1' ? 0.9 : (r.z0 + r.z1) / 2;
+    return ([['janela', x, r.z0 + 0.1, 0], ['fundo', x, r.z1 - 0.1, 180], ['esquerda', r.x0 + 0.1, z, 90], ['direita', r.x1 - 0.1, z, -90]] as const).map(([side, px, pz, rot]) => ({ id, side, px, pz, rot, r }));
+  });
+  it('catálogo traz o encosto de parede no quarto', () => {
+    const t = typeOf('encosto-cama');
+    expect(t.label).toBe('Encosto de cama'); expect(t.cat).toBe('Quarto'); expect(t.mount).toBe('parede');
+    expect([t.w, t.d, t.h, t.y]).toEqual([1.4, 0.06, 0.6, 0.6]);
+  });
+  it.each(sides)('encosto encosta na parede e vira para dentro: $id, $side', ({ id, side, px, pz, rot, r }) => {
+    const i = snap(make('encosto-cama'), px, pz, []), fx = Math.round(Math.sin(i.rot * RAD)), fz = Math.round(Math.cos(i.rot * RAD));
+    expect(i.rot).toBe(rot); expect(roomAt(i.x + fx * 0.3, i.z + fz * 0.3)?.id).toBe(id);
+    const gap = { janela: i.z - r.z0, fundo: r.z1 - i.z, esquerda: i.x - r.x0, direita: r.x1 - i.x }[side] - i.d / 2;
+    expect(gap).toBeGreaterThan(0); expect(gap).toBeLessThan(0.01);
+    expect(i.y).toBe(0.6); expect(hitsWall(i)).toBe(false);
+  });
+  it('encosto na parede da porta avisa que atrapalha a abertura', () => {
+    const { px, pz } = sides.find((s) => s.id === 'dorm2' && s.side === 'fundo')!;
+    expect(warnings(snap(make('encosto-cama'), px, pz, []), []).join()).toContain('Porta do dormitório 2');
+  });
+  it('cama baixa fica embaixo do encosto sem aviso, e cama com cabeceira só cabe afastada', () => {
+    const i = { ...snap(make('encosto-cama'), 8.85, 1.13, []), id: 'encosto' }, now = CURRENT_ITEMS.find((o) => o.type === 'cama-casal')!;
+    const said = (e: Partial<Item>) => { const bed = { ...now, ...e }; return [warnings(bed, [bed, i]), warnings(i, [bed, i])]; };
+    expect(now.h).toBeCloseTo(1.15); expect(said({ h: 0.6 })).toEqual([[], []]);
+    expect(said({})).toEqual([['Sobrepõe: Encosto de cama.'], ['Sobrepõe: Cama de casal.']]);
+    expect(said({ x: now.x - 0.07 })).toEqual([[], []]);
+  });
+  it('encosto alterado volta igual ao exportar e importar', () => {
+    const i = make('encosto-cama', 8.88, 1.13, { rot: -90, w: 1.6, d: 0.09, h: 0.4, y: 0.55, color: '#4d6b8c' });
+    expect(importLayout(exportLayout('a', [i])).items).toEqual([i]);
+  });
+  it('encosto não entra no arranjo atual, nas ideias prontas nem nas tabelas de conforto', () => {
+    for (const items of [CURRENT_ITEMS, COOL_ITEMS, OFFICE_ITEMS, SERVICE_AC_ITEMS, TERRACE_AC_ITEMS]) expect(items.some((i) => i.type === 'encosto-cama')).toBe(false);
+    for (const t of [HEAT, COOLERS, JETS, SHADES]) expect(t).not.toHaveProperty('encosto-cama');
   });
 });
 

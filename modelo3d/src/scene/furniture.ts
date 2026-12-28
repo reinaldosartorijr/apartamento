@@ -389,6 +389,12 @@ const B: Record<TypeId, Build> = {
     dial.rotation.x = Math.PI / 2; dial.position.y = dialY;
     p.box(0.012, Math.min(0.08, h * 0.22), 0.014, steel, w * 0.28, foot + (h - foot) * 0.42, z + 0.03);
   },
+  // Placa fina na parede e gomos verticais estofados na frente. Tudo proporcional, para caber em qualquer espessura.
+  'encosto-cama': (k, { w, d, h }, c) => {
+    const back = d * 0.25, n = Math.max(1, Math.round(w / 0.2)), cw = w / n, m = mat(c, 0.95);
+    k.box(w, h, back, mat(shade(c, 0.6), 0.9), 0, 0, -d / 2 + back / 2);
+    for (let i = 0; i < n; i++) k.soft(cw * 0.98, h * 0.99, d - back, m, -w / 2 + cw * (i + 0.5), h * 0.005, back / 2, 0.02);
+  },
   berco: (k, { w, d, h }, c) => {
     const m = mat(c, 0.6); for (const s of [-1, 1]) k.soft(0.04, h, d, m, s * (w / 2 - 0.02), 0, 0, 0.018);
     const sh = h * 0.85;

@@ -11,7 +11,7 @@
 
 | Ação | Resultado |
 |---|---|
-| Escolher **Encosto de cama** | O encosto entra encostado em uma parede livre, com 140 × 6 × 60 cm e base a 60 cm do piso. |
+| Escolher **Encosto de cama** | O encosto entra encostado em uma parede, sem sobrepor outro móvel, com 140 × 6 × 60 cm e base a 60 cm do piso. Se cair na área de uma porta, o aviso aparece, como nos outros itens de parede. |
 | Arrastar para perto de outra parede | Ele passa para essa parede e se vira para dentro do cômodo. |
 | Mudar **Largura**, **Profund.** ou **Altura** | O desenho acompanha, e as costas continuam na parede. |
 | Mudar **Do piso** | O encosto sobe ou desce na mesma parede. |
