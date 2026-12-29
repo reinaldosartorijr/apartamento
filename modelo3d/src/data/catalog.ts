@@ -74,6 +74,8 @@ export const CATALOG = {
   'armario-basculante': t('Armário aéreo basculante', 'Cozinha e serviço', 0.77, 0.35, 0.4, '#f3f2ee', 'parede', { y: 1.88 }),
   'nicho-microondas': t('Nicho com micro-ondas', 'Cozinha e serviço', 0.75, 0.38, 0.42, '#f3f2ee', 'parede', { y: 1.45 }),
   'prateleira': t('Prateleira', 'Cozinha e serviço', 0.8, 0.22, 0.04, '#c8975f', 'parede', { y: 1.5 }),
+  // Medida de referência de torre com o robô encaixado, arredondada de aparelhos à venda; conferir antes de comprar.
+  'aspirador-robo': t('Aspirador robô', 'Cozinha e serviço', 0.35, 0.5, 0.5, '#f4f4f2'),
 
   'cama-casal': t('Cama de casal', 'Quarto', 1.38, 1.98, 1.15, '#34363b'),
   'cama-solteiro': t('Cama de solteiro', 'Quarto', 0.88, 1.95, 0.9, '#c8975f'),

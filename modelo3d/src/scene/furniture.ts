@@ -336,6 +336,18 @@ const B: Record<TypeId, Build> = {
     k.box(w * 0.2, T, d - 0.02, m, w * 0.39, h * 0.5);
   },
   prateleira: (k, { w, d, h }, c) => { k.box(w, h, d, mat(c, 0.6)); },
+  // Torre no fundo, com vão embaixo, e robô redondo encaixado à frente, sobre a rampa por onde ele sai. Tudo proporcional, para caber em qualquer medida.
+  'aspirador-robo': (k, { w, d, h }, c) => {
+    const ramp = h * 0.03, gap = h * 0.33, td = d * 0.45, tz = (td - d) / 2, front = tz + td / 2, side = Math.min(0.02, w * 0.06);
+    const shell = mat(c, 0.35), dark = mat(DARK, 0.35), r = Math.min(w * 0.96, d * 0.68) / 2, rz = d * 0.49 - r, rh = h * 0.17;
+    k.box(w, ramp, d, mat('#d9d7d1', 0.6));
+    k.soft(w, h - gap, td, shell, 0, gap, tz, 0.03);
+    for (const s of [-1, 1]) k.box(side, gap - ramp + h * 0.06, td, shell, s * (w / 2 - side / 2), ramp, tz);
+    k.box(w - 2 * side, gap - ramp, d * 0.1, shell, 0, ramp, -d * 0.45); k.box(w - 2 * side, gap - ramp, d * 0.02, dark, 0, ramp, -d * 0.39);
+    k.box(w * 0.82, h * 0.006, d * 0.008, dark, 0, h * 0.76, front); k.box(w * 0.2, h * 0.045, d * 0.008, dark, 0, h * 0.63, front);
+    k.cyl(r, rh, shell, 0, ramp, rz); k.cyl(r * 1.006, rh * 0.12, dark, 0, ramp + rh * 0.55, rz);
+    k.cyl(r * 0.27, h * 0.03, dark, 0, ramp + rh, rz);
+  },
 
   'cama-casal': (k, i, c) => bed(k, i, c, 2),
   'cama-solteiro': (k, i, c) => bed(k, i, c, 1),

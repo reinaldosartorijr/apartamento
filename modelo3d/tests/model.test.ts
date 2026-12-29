@@ -349,6 +349,43 @@ describe('encosto de cama do catálogo', () => {
   });
 });
 
+describe('aspirador robô do catálogo', () => {
+  const dorm2 = ROOMS.find((r) => r.id === 'dorm2')!.rect, mid = (dorm2.x0 + dorm2.x1) / 2;
+  const add = (x: number, z: number, e: Partial<Item> = {}) => snap(make('aspirador-robo', x, z, e), x, z, []);
+  it('catálogo traz o aspirador de piso em cozinha e serviço', () => {
+    const t = typeOf('aspirador-robo');
+    expect(t.label).toBe('Aspirador robô'); expect(t.cat).toBe('Cozinha e serviço'); expect(t.mount).toBe('piso'); expect(t.color).toBe('#f4f4f2');
+    expect([t.w, t.d, t.h]).toEqual([0.35, 0.5, 0.5]);
+    for (const k of ['soft', 'table', 'tucks'] as const) expect(t[k]).toBeFalsy();
+  });
+  it('aspirador encosta nas quatro paredes sem atravessar', () => {
+    const { w, d } = typeOf('aspirador-robo'), z = 0.5;
+    const janela = add(mid, dorm2.z0 + d / 2 + 0.05), fundo = add(mid, dorm2.z1 - d / 2 - 0.05), esquerda = add(dorm2.x0 + w / 2 + 0.05, z), direita = add(dorm2.x1 - w / 2 - 0.05, z);
+    for (const gap of [janela.z - d / 2 - dorm2.z0, dorm2.z1 - fundo.z - d / 2, esquerda.x - w / 2 - dorm2.x0, dorm2.x1 - direita.x - w / 2]) { expect(gap).toBeGreaterThan(0); expect(gap).toBeLessThan(0.01); }
+    for (const i of [janela, fundo, esquerda, direita]) { expect(i.y).toBe(0); expect(hitsWall(i)).toBe(false); }
+  });
+  it('aspirador na área da porta avisa que atrapalha a abertura', () => {
+    const { wall, o } = DOORS.find((q) => q.o.label === 'Porta do dormitório 2')!, g = doorGeometry(wall, o), at = (k: 0 | 1) => g.hinge[k] + (g.closed[k] + g.open[k]) * g.len * 0.5;
+    expect(warnings(make('aspirador-robo', at(0), at(1)), []).join()).toContain('Porta do dormitório 2');
+  });
+  it('aspirador embaixo da mesa avisa sobreposição nos dois', () => {
+    const i = { ...make('aspirador-robo', 5.2, 0.5), id: 'robo' }, mesa = make('mesa-jantar', 5.2, 0.5);
+    expect(warnings(i, [i, mesa])).toEqual([`Sobrepõe: ${typeOf('mesa-jantar').label}.`]); expect(warnings(mesa, [i, mesa])).toContain('Sobrepõe: Aspirador robô.');
+  });
+  it('quem caminha não atravessa o aspirador', () => {
+    const at = (items: Item[]) => isFree(5.2, 0.5, walkSolids(items, () => true));
+    expect(at([])).toBe(true); expect(at([make('aspirador-robo', 5.2, 0.5)])).toBe(false);
+  });
+  it('aspirador alterado volta igual ao exportar e importar', () => {
+    const i = make('aspirador-robo', 1.2, 2.1, { rot: -90, w: 0.43, d: 0.34, h: 0.59, color: '#2f3136' });
+    expect(importLayout(exportLayout('a', [i])).items).toEqual([i]);
+  });
+  it('aspirador não entra no arranjo atual, nas ideias prontas nem nas tabelas de conforto', () => {
+    for (const items of [CURRENT_ITEMS, COOL_ITEMS, OFFICE_ITEMS, SERVICE_AC_ITEMS, TERRACE_AC_ITEMS]) expect(items.some((i) => i.type === 'aspirador-robo')).toBe(false);
+    for (const t of [HEAT, COOLERS, JETS, SHADES]) expect(t).not.toHaveProperty('aspirador-robo');
+  });
+});
+
 describe('editor', () => {
   it('ir para o cômodo a pé não cai dentro de um móvel', () => {
     const room = ROOMS.find((r) => r.id === 'dorm2')!, solids = walkSolids([make('mesa-infantil', room.spot.x, room.spot.z)], () => true);
