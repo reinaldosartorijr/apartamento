@@ -1,6 +1,6 @@
 # Tasks: Aspirador robô com torre no catálogo
 
-**Input**: Documentos de desenho em `/specs/004-add-robot-vacuum/`
+**Input**: Documentos de desenho em `/specs/004-aspirador-robo/`
 
 **Prerequisites**: plan.md (obrigatório), spec.md (obrigatório para as histórias), research.md, data-model.md, contracts/
 
@@ -17,7 +17,7 @@
 ## Path Conventions
 
 - O aplicativo está em `modelo3d/src/` e `modelo3d/tests/`
-- Os campos citados como `Aspirador robô.<campo>` são os da tabela "Aspirador robô" de `specs/004-add-robot-vacuum/data-model.md`
+- Os campos citados como `Aspirador robô.<campo>` são os da tabela "Aspirador robô" de `specs/004-aspirador-robo/data-model.md`
 
 ## Regras para todas as tarefas
 
@@ -91,10 +91,10 @@
 
 **Purpose**: Manual, entregável e conferência
 
-- [X] T016 [P] Acrescentar em `modelo3d/README.md`, antes de "O que conferir com trena", uma seção curta sobre o **Aspirador robô** com os três pontos da seção "Manual" de `specs/004-add-robot-vacuum/contracts/aspirador-robo.md` (FR-011)
+- [X] T016 [P] Acrescentar em `modelo3d/README.md`, antes de "O que conferir com trena", uma seção curta sobre o **Aspirador robô** com os três pontos da seção "Manual" de `specs/004-aspirador-robo/contracts/aspirador-robo.md` (FR-011)
 - [X] T017 Conferir com `git diff --numstat main -- modelo3d/src` que só `modelo3d/src/data/catalog.ts` e `modelo3d/src/scene/furniture.ts` mudaram, os dois com zero linhas removidas. Se houver linha removida, desfazer e refazer com edição pontual (FR-010)
 - [X] T018 Rodar `npm --prefix modelo3d test`, `npm --prefix modelo3d run check` e `npm --prefix modelo3d run build`, que atualiza `modelo3d/apartamento-3d.html` (FR-010, FR-013)
-- [X] T019 Conferir no navegador os 11 passos de `specs/004-add-robot-vacuum/quickstart.md`, inclusive a edição na tela (FR-003). Se algo mudar em `modelo3d/src/`, repetir T017 e T018
+- [X] T019 Conferir no navegador os 11 passos de `specs/004-aspirador-robo/quickstart.md`, inclusive a edição na tela (FR-003). Se algo mudar em `modelo3d/src/`, repetir T017 e T018
 - [X] T020 Revisar o português dos textos novos (FR-012) e atualizar o pull request da branch contra `main`
 
 ---

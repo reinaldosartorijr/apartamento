@@ -49,7 +49,7 @@ Nenhuma violação. O gate passa.
 ### Documentation (this feature)
 
 ```text
-specs/004-add-robot-vacuum/
+specs/004-aspirador-robo/
 ├── spec.md
 ├── plan.md
 ├── research.md
