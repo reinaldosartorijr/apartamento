@@ -29,7 +29,7 @@
 
 **Purpose**: Confirmar o ponto de partida
 
-- [ ] T001 Confirmar que a branch é `feat/add-robot-vacuum-catalog`, que `git diff --stat main -- modelo3d` não mostra nada e que `npm --prefix modelo3d test` e `npm --prefix modelo3d run check`, definidos em `modelo3d/package.json`, passam antes de qualquer mudança
+- [X] T001 Confirmar que a branch é `feat/add-robot-vacuum-catalog`, que `git diff --stat main -- modelo3d` não mostra nada e que `npm --prefix modelo3d test` e `npm --prefix modelo3d run check`, definidos em `modelo3d/package.json`, passam antes de qualquer mudança
 
 ---
 
@@ -49,18 +49,18 @@
 
 > Escrever os testes antes da implementação e confirmar que falham.
 
-- [ ] T002 [US1] Criar em `modelo3d/tests/model.test.ts`, depois do grupo `encosto de cama do catálogo`, o grupo `aspirador robô do catálogo`, com o teste de que `typeOf('aspirador-robo')` traz os valores de `data-model.md` para `Aspirador robô.rótulo`, `Aspirador robô.grupo`, `Aspirador robô.largura`, `Aspirador robô.profundidade`, `Aspirador robô.altura`, `Aspirador robô.cor` e `Aspirador robô.fixação`, e que `soft`, `table` e `tucks` não estão ligados (FR-001, FR-002)
-- [ ] T003 [US1] No mesmo grupo de `modelo3d/tests/model.test.ts`, testar com `snap` as quatro paredes do dormitório 2: a distância até a parede fica entre 0 e 1 cm, `y` é 0 e `hitsWall` é falso. Testar que `warnings` cita a porta do dormitório 2 quando o aspirador está na área da folha (FR-004)
-- [ ] T004 [US1] No mesmo grupo de `modelo3d/tests/model.test.ts`, testar que `warnings` traz "Sobrepõe" nos dois itens com o aspirador embaixo de uma mesa de jantar, e que `isFree` com `walkSolids` é falso no centro dele e verdadeiro sem ele (FR-004)
-- [ ] T005 [US1] No mesmo grupo de `modelo3d/tests/model.test.ts`, testar que `exportLayout` seguido de `importLayout` devolve um aspirador com posição, giro, medidas e cor alterados (FR-007); que `CURRENT_ITEMS`, `COOL_ITEMS`, `OFFICE_ITEMS`, `SERVICE_AC_ITEMS` e `TERRACE_AC_ITEMS` não têm aspirador (FR-008); e que `HEAT`, `COOLERS`, `JETS` e `SHADES` não citam `aspirador-robo` (FR-009)
-- [ ] T006 [P] [US1] Criar em `modelo3d/tests/parts.test.ts` o grupo `desenho do aspirador robô`: com `Box3`, conferir que o desenho ocupa exatamente a largura, a profundidade e a altura do item, com a base em 0, na medida de referência, com 1 cm em cada medida e com 2 m de largura (FR-006). `aspirador-robo` NÃO DEVE entrar em `OPENS`, porque nada nele abre
-- [ ] T007 [US1] Rodar `npm --prefix modelo3d test -- -t "aspirador"` e confirmar que os testes de T002 a T006 em `modelo3d/tests/model.test.ts` e `modelo3d/tests/parts.test.ts` falham por faltar o tipo. As conferências de ausência de T005 já passam, porque nada foi incluído
+- [X] T002 [US1] Criar em `modelo3d/tests/model.test.ts`, depois do grupo `encosto de cama do catálogo`, o grupo `aspirador robô do catálogo`, com o teste de que `typeOf('aspirador-robo')` traz os valores de `data-model.md` para `Aspirador robô.rótulo`, `Aspirador robô.grupo`, `Aspirador robô.largura`, `Aspirador robô.profundidade`, `Aspirador robô.altura`, `Aspirador robô.cor` e `Aspirador robô.fixação`, e que `soft`, `table` e `tucks` não estão ligados (FR-001, FR-002)
+- [X] T003 [US1] No mesmo grupo de `modelo3d/tests/model.test.ts`, testar com `snap` as quatro paredes do dormitório 2: a distância até a parede fica entre 0 e 1 cm, `y` é 0 e `hitsWall` é falso. Testar que `warnings` cita a porta do dormitório 2 quando o aspirador está na área da folha (FR-004)
+- [X] T004 [US1] No mesmo grupo de `modelo3d/tests/model.test.ts`, testar que `warnings` traz "Sobrepõe" nos dois itens com o aspirador embaixo de uma mesa de jantar, e que `isFree` com `walkSolids` é falso no centro dele e verdadeiro sem ele (FR-004)
+- [X] T005 [US1] No mesmo grupo de `modelo3d/tests/model.test.ts`, testar que `exportLayout` seguido de `importLayout` devolve um aspirador com posição, giro, medidas e cor alterados (FR-007); que `CURRENT_ITEMS`, `COOL_ITEMS`, `OFFICE_ITEMS`, `SERVICE_AC_ITEMS` e `TERRACE_AC_ITEMS` não têm aspirador (FR-008); e que `HEAT`, `COOLERS`, `JETS` e `SHADES` não citam `aspirador-robo` (FR-009)
+- [X] T006 [P] [US1] Criar em `modelo3d/tests/parts.test.ts` o grupo `desenho do aspirador robô`: com `Box3`, conferir que o desenho ocupa exatamente a largura, a profundidade e a altura do item, com a base em 0, na medida de referência, com 1 cm em cada medida e com 2 m de largura (FR-006). `aspirador-robo` NÃO DEVE entrar em `OPENS`, porque nada nele abre
+- [X] T007 [US1] Rodar `npm --prefix modelo3d test -- -t "aspirador"` e confirmar que os testes de T002 a T006 em `modelo3d/tests/model.test.ts` e `modelo3d/tests/parts.test.ts` falham por faltar o tipo. As conferências de ausência de T005 já passam, porque nada foi incluído
 
 ### Implementation for User Story 1
 
-- [ ] T008 [US1] Acrescentar em `modelo3d/src/data/catalog.ts`, logo depois da linha de `'prateleira'`, um comentário de que a medida é de referência e a linha pronta de `data-model.md`, com `Aspirador robô.identificador`, `Aspirador robô.rótulo`, `Aspirador robô.grupo`, `Aspirador robô.largura`, `Aspirador robô.profundidade`, `Aspirador robô.altura`, `Aspirador robô.cor` e `Aspirador robô.fixação`. A fixação é a padrão, piso, e não precisa ser escrita (FR-001, FR-002)
-- [ ] T009 [US1] Acrescentar em `modelo3d/src/scene/furniture.ts`, dentro de `const B` e logo depois da linha de `prateleira`, o desenho `'aspirador-robo'` com a rampa e a torre da seção "Desenho" de `data-model.md`, com `k.box` e `k.soft`. O `y` dessas funções é a base da peça, não o centro (FR-005, FR-006)
-- [ ] T010 [US1] Rodar `npm --prefix modelo3d test -- -t "aspirador"` e `npm --prefix modelo3d run check` e corrigir só o que foi acrescentado em `modelo3d/src/data/catalog.ts` e `modelo3d/src/scene/furniture.ts`, até passarem
+- [X] T008 [US1] Acrescentar em `modelo3d/src/data/catalog.ts`, logo depois da linha de `'prateleira'`, um comentário de que a medida é de referência e a linha pronta de `data-model.md`, com `Aspirador robô.identificador`, `Aspirador robô.rótulo`, `Aspirador robô.grupo`, `Aspirador robô.largura`, `Aspirador robô.profundidade`, `Aspirador robô.altura`, `Aspirador robô.cor` e `Aspirador robô.fixação`. A fixação é a padrão, piso, e não precisa ser escrita (FR-001, FR-002)
+- [X] T009 [US1] Acrescentar em `modelo3d/src/scene/furniture.ts`, dentro de `const B` e logo depois da linha de `prateleira`, o desenho `'aspirador-robo'` com a rampa e a torre da seção "Desenho" de `data-model.md`, com `k.box` e `k.soft`. O `y` dessas funções é a base da peça, não o centro (FR-005, FR-006)
+- [X] T010 [US1] Rodar `npm --prefix modelo3d test -- -t "aspirador"` e `npm --prefix modelo3d run check` e corrigir só o que foi acrescentado em `modelo3d/src/data/catalog.ts` e `modelo3d/src/scene/furniture.ts`, até passarem
 
 **Checkpoint**: User Story 1 funcional. O aspirador pode ser colocado, arrastado, editado e gravado
 
@@ -74,14 +74,14 @@
 
 ### Tests for User Story 2
 
-- [ ] T011 [US2] No grupo `desenho do aspirador robô` de `modelo3d/tests/parts.test.ts`, conferir que o maior cilindro do desenho, o robô, está na metade da frente, tem a mesma medida em `x` e em `z`, apoia na rampa e fica abaixo do alto do vão, na medida de referência e com outras proporções (FR-005, FR-006)
-- [ ] T012 [US2] No mesmo grupo de `modelo3d/tests/parts.test.ts`, conferir que mudar a cor do item muda a cor da torre e do robô e mantém a dos detalhes escuros (FR-003, FR-005)
-- [ ] T013 [US2] Rodar `npm --prefix modelo3d test -- -t "aspirador"` e confirmar que T011 e T012 falham por faltar o robô no desenho
+- [X] T011 [US2] No grupo `desenho do aspirador robô` de `modelo3d/tests/parts.test.ts`, conferir que o maior cilindro do desenho, o robô, está na metade da frente, tem a mesma medida em `x` e em `z`, apoia na rampa e fica abaixo do alto do vão, na medida de referência e com outras proporções (FR-005, FR-006)
+- [X] T012 [US2] No mesmo grupo de `modelo3d/tests/parts.test.ts`, conferir que mudar a cor do item muda a cor da torre e do robô e mantém a dos detalhes escuros (FR-003, FR-005)
+- [X] T013 [US2] Rodar `npm --prefix modelo3d test -- -t "aspirador"` e confirmar que T011 e T012 falham por faltar o robô no desenho
 
 ### Implementation for User Story 2
 
-- [ ] T014 [US2] Completar o desenho `'aspirador-robo'` em `modelo3d/src/scene/furniture.ts` com o vão, o robô, o sensor e os detalhes da seção "Desenho" de `data-model.md`. Usar `k.box` para o fundo e as laterais do vão e `k.cyl` para o robô; o `y` de `k.cyl` também é a base da peça (FR-005, FR-006)
-- [ ] T015 [US2] Rodar `npm --prefix modelo3d test -- -t "aspirador"` e `npm --prefix modelo3d run check` e corrigir só o desenho acrescentado em `modelo3d/src/scene/furniture.ts`, até passarem
+- [X] T014 [US2] Completar o desenho `'aspirador-robo'` em `modelo3d/src/scene/furniture.ts` com o vão, o robô, o sensor e os detalhes da seção "Desenho" de `data-model.md`. Usar `k.box` para o fundo e as laterais do vão e `k.cyl` para o robô; o `y` de `k.cyl` também é a base da peça (FR-005, FR-006)
+- [X] T015 [US2] Rodar `npm --prefix modelo3d test -- -t "aspirador"` e `npm --prefix modelo3d run check` e corrigir só o desenho acrescentado em `modelo3d/src/scene/furniture.ts`, até passarem
 
 **Checkpoint**: User Stories 1 e 2 funcionais
 
@@ -91,11 +91,11 @@
 
 **Purpose**: Manual, entregável e conferência
 
-- [ ] T016 [P] Acrescentar em `modelo3d/README.md`, antes de "O que conferir com trena", uma seção curta sobre o **Aspirador robô** com os três pontos da seção "Manual" de `specs/004-add-robot-vacuum/contracts/aspirador-robo.md` (FR-011)
-- [ ] T017 Conferir com `git diff --numstat main -- modelo3d/src` que só `modelo3d/src/data/catalog.ts` e `modelo3d/src/scene/furniture.ts` mudaram, os dois com zero linhas removidas. Se houver linha removida, desfazer e refazer com edição pontual (FR-010)
-- [ ] T018 Rodar `npm --prefix modelo3d test`, `npm --prefix modelo3d run check` e `npm --prefix modelo3d run build`, que atualiza `modelo3d/apartamento-3d.html` (FR-010, FR-013)
-- [ ] T019 Conferir no navegador os 11 passos de `specs/004-add-robot-vacuum/quickstart.md`, inclusive a edição na tela (FR-003). Se algo mudar em `modelo3d/src/`, repetir T017 e T018
-- [ ] T020 Revisar o português dos textos novos (FR-012) e atualizar o pull request da branch contra `main`
+- [X] T016 [P] Acrescentar em `modelo3d/README.md`, antes de "O que conferir com trena", uma seção curta sobre o **Aspirador robô** com os três pontos da seção "Manual" de `specs/004-add-robot-vacuum/contracts/aspirador-robo.md` (FR-011)
+- [X] T017 Conferir com `git diff --numstat main -- modelo3d/src` que só `modelo3d/src/data/catalog.ts` e `modelo3d/src/scene/furniture.ts` mudaram, os dois com zero linhas removidas. Se houver linha removida, desfazer e refazer com edição pontual (FR-010)
+- [X] T018 Rodar `npm --prefix modelo3d test`, `npm --prefix modelo3d run check` e `npm --prefix modelo3d run build`, que atualiza `modelo3d/apartamento-3d.html` (FR-010, FR-013)
+- [X] T019 Conferir no navegador os 11 passos de `specs/004-add-robot-vacuum/quickstart.md`, inclusive a edição na tela (FR-003). Se algo mudar em `modelo3d/src/`, repetir T017 e T018
+- [X] T020 Revisar o português dos textos novos (FR-012) e atualizar o pull request da branch contra `main`
 
 ---
 

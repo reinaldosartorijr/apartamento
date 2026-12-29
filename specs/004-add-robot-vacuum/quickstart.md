@@ -23,7 +23,7 @@ Use **Nova ideia** antes de começar, para não mexer no arranjo **Atual**.
 
 1. Abrir o catálogo no grupo **Cozinha e serviço** e conferir o cartão **Aspirador robô**, com a miniatura da torre e do robô.
 2. Conferir que as miniaturas dos outros grupos continuam com os desenhos de sempre.
-3. Escolher o aspirador. Ele entra no chão, em um lugar livre, com 35 × 50 × 50 cm.
+3. Escolher o aspirador. Ele entra no chão, sem sobrepor outro móvel, com 35 × 50 × 50 cm. Se cair na área de uma porta, o aviso aparece.
 4. Olhar de frente e de lado: torre atrás, vão embaixo, robô redondo à frente, sobre a rampa. Nada flutua.
 5. Arrastá-lo até uma parede. Ele encosta sem atravessar.
 6. Arrastá-lo para cima de outro móvel. O aviso de sobreposição aparece.

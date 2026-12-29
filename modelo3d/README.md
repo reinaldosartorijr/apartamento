@@ -231,6 +231,10 @@ O **Cofre**, também em **Quarto**, é de piso e tem medida de referência de 40
 
 O **Encosto de cama**, também em **Quarto**, é um painel estofado que se prende à parede mais próxima. A medida é de referência: 140 × 6 × 60 cm, com a base a 60 cm do piso. Confira antes de comprar. Uma cama de até 60 cm de altura cabe embaixo dele; se você mudar **Do piso**, esse limite muda junto. As camas que já têm cabeceira ocupam o mesmo lugar, e o modelo avisa que os dois se sobrepõem: diminua a altura da cama para 60 cm, o que tira a cabeceira do desenho, ou afaste a cama da parede. Embaixo da janela, use até 40 cm de altura para não cobrir o vidro.
 
+## Aspirador robô
+
+O **Aspirador robô**, no catálogo em **Cozinha e serviço**, é a torre com o robô encaixado. A medida é de referência, 35 × 50 × 50 cm, e inclui os dois. Confira antes de comprar: as torres variam bastante de um modelo para outro. Ao escolher o lugar, veja se há uma tomada por perto, porque a base fica ligada, e deixe livre à frente o espaço que o manual do aparelho pedir para o robô sair. O modelo não confere nenhum dos dois. Embaixo de mesa ou bancada, ele avisa que os móveis se sobrepõem, mesmo que a torre caiba no vão.
+
 ## O que conferir com trena
 
 As paredes seguem as cotas da planta. O que segue é **estimativa**:

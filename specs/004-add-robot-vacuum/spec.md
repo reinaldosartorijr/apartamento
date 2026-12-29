@@ -21,7 +21,7 @@ Quem usa o modelo abre o catálogo, no grupo **Cozinha e serviço**, e encontra 
 **Acceptance Scenarios**:
 
 1. **Dado** o catálogo aberto, **Quando** a pessoa abre o grupo **Cozinha e serviço**, **Então** encontra o item **Aspirador robô**, com a miniatura do mesmo desenho que aparece no modelo.
-2. **Dado** o item **Aspirador robô** no catálogo, **Quando** a pessoa o escolhe, **Então** ele entra no chão, em um lugar livre, com 35 cm de largura, 50 cm de profundidade e 50 cm de altura, em branco.
+2. **Dado** o item **Aspirador robô** no catálogo, **Quando** a pessoa o escolhe, **Então** ele entra no chão, sem sobrepor outro móvel, com 35 cm de largura, 50 cm de profundidade e 50 cm de altura, em branco.
 3. **Dado** um aspirador colocado, **Quando** a pessoa o arrasta para perto de uma parede, **Então** ele encosta nela sem atravessá-la, como os outros móveis de piso.
 4. **Dado** um aspirador no mesmo lugar de outro móvel, ou na área que a folha de uma porta varre, **Quando** a pessoa o seleciona, **Então** o modelo mostra o aviso correspondente.
 5. **Dado** um aspirador no caminho, **Quando** a pessoa caminha em direção a ele, **Então** não o atravessa.

@@ -11,7 +11,7 @@
 
 | Ação | Resultado |
 |---|---|
-| Escolher **Aspirador robô** | A torre com o robô encaixado entra no chão, em um lugar livre, com 35 × 50 × 50 cm, em branco. |
+| Escolher **Aspirador robô** | A torre com o robô encaixado entra no chão, sem sobrepor outro móvel, com 35 × 50 × 50 cm, em branco. Se cair na área de uma porta, o aviso aparece, como nos outros móveis. |
 | Arrastar para perto de uma parede | Ele encosta na parede, sem girar. |
 | Girar | A frente, com o robô, acompanha. |
 | Mudar **Largura**, **Profund.** ou **Altura** | O desenho acompanha, e o robô continua redondo. |
