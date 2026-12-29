@@ -1,111 +1,124 @@
-# Implementation Plan: [FEATURE]
+# Implementation Plan: Aspirador robô com torre no catálogo
 
-**Branch**: `[###-feature-name]` | **Date**: 2026-12-28 | **Spec**: [spec.md](./spec.md)
+**Branch**: `feat/add-robot-vacuum-catalog` | **Date**: 2026-12-29 | **Spec**: [spec.md](./spec.md)
 
-**Note**: This template is filled in by the `/speckit-plan` command; its definition describes the execution workflow.
+**Note**: Este modelo é preenchido pelo comando `/speckit-plan`; a definição dele descreve o fluxo de execução.
 
 ## Summary
 
-[Extract from feature spec: primary requirement + technical approach from research]
+O catálogo ganha um **Aspirador robô** no grupo **Cozinha e serviço**: torre com o robô encaixado, de piso, com 35 × 50 × 50 cm. O encaixe na parede, os avisos, a edição, a gravação e o bloqueio da caminhada já existem para os móveis de piso e valem para ele sem mudança. O trabalho é um tipo novo no catálogo, um desenho, os testes e uma nota no manual, só com acréscimos.
 
 ## Technical Context
 
-<!--
-  ACTION REQUIRED: Replace the content in this section with the technical details
-  for the project. The structure here is presented in advisory capacity to guide
-  the iteration process.
--->
+**Language/Version**: TypeScript, alvo do `modelo3d` (Node.js 22.12+ ou 24)
 
-**Language/Version**: [e.g., Python 3.11, Swift 5.9, Rust 1.75 or NEEDS CLARIFICATION]
+**Primary Dependencies**: Three.js, Vite; sem arcabouço de interface
 
-**Primary Dependencies**: [e.g., FastAPI, UIKit, LLVM or NEEDS CLARIFICATION]
+**Storage**: o tipo novo passa a ser aceito nos arranjos salvos e exportados, como os demais. Nenhum campo novo de item.
 
-**Storage**: [if applicable, e.g., PostgreSQL, CoreData, files or N/A]
+**Testing**: Vitest, sem navegador. Regras e catálogo em `model.test.ts`; limites do desenho em `parts.test.ts`.
 
-**Testing**: [e.g., pytest, XCTest, cargo test or NEEDS CLARIFICATION]
+**Target Platform**: navegador com WebGL 2, arquivo único `apartamento-3d.html`
 
-**Target Platform**: [e.g., Linux server, iOS 15+, WASM or NEEDS CLARIFICATION]
+**Project Type**: aplicação web local, Three.js + TypeScript + Vite
 
-**Project Type**: [e.g., library/cli/web-service/mobile-app/compiler/desktop-app or NEEDS CLARIFICATION]
+**Performance Goals**: colocar, arrastar e redimensionar o aspirador com resposta imediata, como os outros móveis de piso
 
-**Performance Goals**: [domain-specific, e.g., 1000 req/s, 10k lines/sec, 60 fps or NEEDS CLARIFICATION]
+**Constraints**: tudo local; textos em português do Brasil; medidas em `modelo3d/src/data/`; identificador `aspirador-robo` estável; sem mudança em outros itens, regras, materiais, conforto ou arranjos prontos
 
-**Constraints**: [domain-specific, e.g., <200ms p95, <100MB memory, offline-capable or NEEDS CLARIFICATION]
-
-**Scale/Scope**: [domain-specific, e.g., 10k users, 1M LOC, 50 screens or NEEDS CLARIFICATION]
+**Scale/Scope**: um tipo no catálogo, um desenho sem peças que abrem e um parágrafo no manual do modelo
 
 ## Constitution Check
 
-*GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
+*GATE: DEVE passar antes da pesquisa da Phase 0. Conferir de novo depois do desenho da Phase 1.*
 
-[Gates determined based on constitution file]
+| Princípio | Avaliação |
+|---|---|
+| I. Apartamento real | O aspirador não existe hoje no apartamento e não entra no arranjo atual. O manual diz que a medida é de referência. |
+| II. Restrições do imóvel e do dono | Não edita paredes e não oferece ar-condicionado, película nem persiana externa. |
+| III. Tudo local | Sem rede, medição de uso, CDN ou arquivo de modelo 3D. |
+| IV. Dados, regras e cena | Medidas e cor ficam no catálogo. O desenho deriva delas. As regras puras não mudam. O identificador `aspirador-robo` não será renomeado, e os existentes não mudam. |
+| V. Testes e arquivo entregável | Testes do catálogo, do espaço ocupado, da gravação e do desenho. `check` e `build` atualizam `apartamento-3d.html`. |
+| VI. Linguagem do dono | A nota entra no README do modelo, não no README da raiz. |
+| VII. Idioma dos documentos do Spec Kit | Documentos em português do Brasil, com Dado / Quando / Então e DEVE / NÃO DEVE. Títulos, rótulos fixos e códigos permanecem em inglês. |
+
+Nenhuma violação. O gate passa.
 
 ## Project Structure
 
 ### Documentation (this feature)
 
 ```text
-specs/[###-feature]/
-├── plan.md              # This file (/speckit-plan command output)
-├── research.md          # Phase 0 output (/speckit-plan command)
-├── data-model.md        # Phase 1 output (/speckit-plan command)
-├── quickstart.md        # Phase 1 output (/speckit-plan command)
-├── contracts/           # Phase 1 output (/speckit-plan command)
-└── tasks.md             # Phase 2 output (/speckit-tasks command - NOT created by /speckit-plan)
+specs/004-add-robot-vacuum/
+├── spec.md
+├── plan.md
+├── research.md
+├── data-model.md
+├── quickstart.md
+├── checklists/
+│   └── requirements.md
+├── contracts/
+│   └── aspirador-robo.md
+└── tasks.md
 ```
 
 ### Source Code (repository root)
-<!--
-  ACTION REQUIRED: Replace the placeholder tree below with the concrete layout
-  for this feature. Delete unused options and expand the chosen structure with
-  real paths (e.g., apps/admin, packages/something). The delivered plan must
-  not include Option labels.
--->
 
 ```text
-# [REMOVE IF UNUSED] Option 1: Single project (DEFAULT)
-src/
-├── models/
-├── services/
-├── cli/
-└── lib/
-
-tests/
-├── contract/
-├── integration/
-└── unit/
-
-# [REMOVE IF UNUSED] Option 2: Web application (when "frontend" + "backend" detected)
-backend/
+modelo3d/
 ├── src/
-│   ├── models/
-│   ├── services/
-│   └── api/
-└── tests/
-
-frontend/
-├── src/
-│   ├── components/
-│   ├── pages/
-│   └── services/
-└── tests/
-
-# [REMOVE IF UNUSED] Option 3: Mobile + API (when "iOS/Android" detected)
-api/
-└── [same as backend above]
-
-ios/ or android/
-└── [platform-specific structure: feature modules, UI flows, platform tests]
+│   ├── data/catalog.ts       # tipo aspirador-robo
+│   └── scene/furniture.ts    # desenho da torre com o robô
+├── tests/
+│   ├── model.test.ts         # catálogo, espaço ocupado, arranjos e gravação
+│   └── parts.test.ts         # desenho dentro das medidas
+├── README.md                 # nota de medida, tomada e espaço à frente
+└── apartamento-3d.html       # gerado pelo build
 ```
 
-**Structure Decision**: [Document the selected structure and reference the real
-directories captured above]
+**Structure Decision**: seguir o fluxo já descrito para móvel novo: tipo em `catalog.ts`, desenho em `furniture.ts` com a mesma chave, testes e manual do modelo. `rules.ts`, `app.ts`, `materials.ts`, `climate.ts`, `currentLayout.ts` e `ideas.ts` não mudam.
+
+## Pontos exatos de acréscimo
+
+| Arquivo | Onde | O quê |
+|---|---|---|
+| `modelo3d/src/data/catalog.ts` | logo depois da linha de `'prateleira'`, no bloco **Cozinha e serviço** | um comentário e a linha de `data-model.md` |
+| `modelo3d/src/scene/furniture.ts` | dentro de `const B`, logo depois da linha de `prateleira` | um comentário e o desenho `'aspirador-robo'` |
+
+Nenhuma outra linha desses dois arquivos muda. Eles NÃO DEVEM ser reescritos, reformatados nem reordenados: use edição pontual, nunca a gravação do arquivo inteiro.
+
+## Ordem de trabalho
+
+1. Confirmar que testes e tipos passam antes de mexer.
+2. Escrever os testes e ver que falham por faltar o tipo.
+3. Acrescentar o tipo e o desenho da rampa com a torre. A verificação de tipos exige um desenho para cada tipo, então os dois entram juntos. Depois, escrever os testes do robô e completar o desenho.
+4. Conferir que os dois arquivos só ganharam linhas.
+5. Escrever a nota no README do modelo.
+6. Rodar todos os testes, `check` e `build`, e conferir no navegador pelo [quickstart.md](./quickstart.md).
+
+## Cobertura dos requisitos
+
+| Requisito | Onde se resolve | Como se confere |
+|---|---|---|
+| FR-001, FR-002 | `catalog.ts` | teste do catálogo |
+| FR-003 | edição que já existe | conferência no navegador |
+| FR-004 | regras que já existem | testes de parede, sobreposição, porta e caminhada |
+| FR-005 | `furniture.ts` | teste das peças do desenho e conferência no navegador |
+| FR-006 | `furniture.ts` | teste dos limites do desenho |
+| FR-007 | gravação que já existe | teste de exportar e importar; recarregar no navegador |
+| FR-008 | nada a mudar | teste do arranjo atual e das ideias prontas |
+| FR-009 | nada a mudar | teste de que o tipo não está nas tabelas de conforto |
+| FR-010 | só acréscimos | `git diff --numstat main` sem linhas removidas, e todos os testes que já existiam |
+| FR-011 | README do modelo | leitura |
+| FR-012 | todos os textos | revisão |
+| FR-013 | `model.test.ts` e `parts.test.ts` | os testes acima |
 
 ## Complexity Tracking
 
 > **Fill ONLY if Constitution Check has violations that must be justified**
 
-| Violation | Why Needed | Simpler Alternative Rejected Because |
-|-----------|------------|-------------------------------------|
-| [e.g., 4th project] | [current need] | [why 3 projects insufficient] |
-| [e.g., Repository pattern] | [specific problem] | [why direct DB access insufficient] |
+Nenhuma violação a justificar.
+
+## Constitution Check (após o desenho)
+
+O desenho em `research.md`, `data-model.md` e `contracts/aspirador-robo.md` mantém as medidas no catálogo, as regras puras e os materiais sem mudança, o conforto sem constantes novas e os textos em português. O gate continua passando.

@@ -1,29 +1,36 @@
-# Quickstart: Robot Vacuum Implementation
+# Quickstart: Aspirador robô com torre no catálogo
 
-## Prerequisites
-- Access to `modelo3d/src/data/catalog.ts`.
-- Ability to run `npm --prefix modelo3d run build` to update the deliverable.
+## Pré-requisitos
 
-## Implementation Steps
+- Node.js 22.12+ ou 24
+- Dependências de `modelo3d` instaladas
 
-1. **Update Catalog**:
-   Edit `modelo3d/src/data/catalog.ts` and add the new entry:
-   ```typescript
-   'robot-vacuum': t('Aspirador Robô', 'Cozinha e serviço', 0.35, 0.35, 0.095, '#ffffff', 'piso'),
-   ```
+## Testes automáticos
 
-2. **Create 3D Asset**:
-   - Create a new geometry in `modelo3d/src/scene/furniture.ts` or a dedicated file.
-   - The geometry should be a low-profile cylinder (diameter 0.35m, height 0.095m).
-   - Use a white, slightly glossy material.
+```bash
+npm --prefix modelo3d test -- -t "aspirador"
+npm --prefix modelo3d test
+npm --prefix modelo3d run check
+npm --prefix modelo3d run build
+git diff --numstat main -- modelo3d/src
+```
 
-3. **Register in Scene**:
-   - Add the new builder to the `FURNITURE` (or equivalent) mapping in `modelo3d/src/scene/furniture.ts`.
+Esperado: todos passam, e `apartamento-3d.html` é atualizado. O último comando lista só `catalog.ts` e `furniture.ts`, com zero na segunda coluna, a de linhas removidas.
 
-4. **Verify**:
-   - Run `npm --prefix modelo3d run dev`.
-   - Navigate to the "Cozinha e serviço" area in the 3D model.
-   - Verify the object is present, correctly scaled, and white.
+## Conferência no modelo
 
-5. **Build**:
-   - Run `npm --prefix modelo3d run build` to ensure the `apartamento-3d.html` is updated.
+Use **Nova ideia** antes de começar, para não mexer no arranjo **Atual**.
+
+1. Abrir o catálogo no grupo **Cozinha e serviço** e conferir o cartão **Aspirador robô**, com a miniatura da torre e do robô.
+2. Conferir que as miniaturas dos outros grupos continuam com os desenhos de sempre.
+3. Escolher o aspirador. Ele entra no chão, em um lugar livre, com 35 × 50 × 50 cm.
+4. Olhar de frente e de lado: torre atrás, vão embaixo, robô redondo à frente, sobre a rampa. Nada flutua.
+5. Arrastá-lo até uma parede. Ele encosta sem atravessar.
+6. Arrastá-lo para cima de outro móvel. O aviso de sobreposição aparece.
+7. Mudar largura, profundidade, altura e cor. O desenho acompanha, e o robô continua redondo.
+8. Digitar as menores medidas que a tela aceita. O desenho continua inteiro.
+9. Entrar em **Caminhar** e conferir que não se atravessa o aspirador.
+10. Recarregar a página. O aspirador volta igual.
+11. Abrir **Atual** e as ideias prontas. Nenhum traz o aspirador.
+
+Medidas e regras: [data-model.md](./data-model.md). Comportamento esperado: [contracts/aspirador-robo.md](./contracts/aspirador-robo.md).
